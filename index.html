@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ワンタップVlog</title>
+<meta name="claude:search" content="スマホの写真や動画を選ぶだけで、顔が切れないように自動で切り抜き、動画からいい場面を選び、AIが字幕（テロップ）と投稿文を考えて、InstagramリールとYouTube向けのVlog動画を作るアプリ。Vlog、Cinema、Magazineのスタイルを見本で選び、字幕・場面・長さをタップで切り替え、両方の形式をまとめて保存できる。文字入力なしで、大きなボタンだけで使える。Vlogエディター、リール動画メーカー。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#151311">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ワンタップVlog">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<script src="standalone.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#F3EFE8;--ink:#151311;--soft:#E8E2D7;--card:#FBF9F5;--accent:#E4572E;--line:#15131180;--btn:#151311;--btnink:#F3EFE8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141210;--ink:#F3EFE8;--soft:#221F1B;--card:#1C1916;--line:#F3EFE880;--btn:#F3EFE8;--btnink:#151311}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141210;--ink:#F3EFE8;--soft:#221F1B;--card:#1C1916;--line:#F3EFE880;--btn:#F3EFE8;--btnink:#151311}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans JP","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+button,label.btn{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,4vw) 4px}
+.logo{font:800 20px/1 Inter,sans-serif;letter-spacing:-.01em;flex:1}.logo span{color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding:6px max(16px,4vw) 150px}
+h2{font-size:clamp(30px,7.5vw,44px);line-height:1.08;margin:14px 0 18px;font-weight:900;letter-spacing:-.01em}
+h3{font-size:20px;margin:30px 0 10px;font-weight:900}
+.big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:72px;border:0;border-radius:999px;font-size:21px;font-weight:700;background:var(--btn);color:var(--btnink);padding:12px 24px}
+.big.accent{background:var(--accent);color:#fff}
+.ghost{min-height:60px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-size:18px;font-weight:700;padding:8px 18px;width:100%}
+.plain{min-height:56px;border:0;background:transparent;font-size:17px;font-weight:700;text-decoration:underline;width:100%}
+.row{display:flex;gap:12px;margin-top:12px}.row>*{flex:1}
+.note{font-size:16px;margin:10px 0 0;opacity:.85;text-align:center}
+</style>
+<header><div class="logo">ONE TAP <span>VLOG</span></div></header>
+<input class="vh" id="file" type="file" accept="image/*,video/*" multiple aria-label="写真と動画を選ぶ">
+<video class="vh" id="awake" muted playsinline></video>
+<main id="main">
+
+<style>
+.pick{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-radius:28px;overflow:hidden;background:var(--soft);aspect-ratio:16/10}
+.pick i{background:linear-gradient(160deg,#C9B79C,#8D7A62)}.pick i:nth-child(2){background:linear-gradient(160deg,#9DB3B8,#4F6A72)}.pick i:nth-child(3){background:linear-gradient(160deg,#E4A27F,#A9553A)}
+.pick .big{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:auto;min-width:250px;box-shadow:0 10px 30px #0004}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.thumbs>div,.thumbs>label{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--soft)}
+.thumbs canvas{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs b{position:absolute;left:6px;bottom:6px;color:#fff;font:600 14px Inter,sans-serif;text-shadow:0 1px 4px #000a}
+.thumbs button{position:absolute;right:0;top:0;width:48px;height:48px;border:0;background:transparent;display:grid;place-items:start end;padding:5px}
+.thumbs button span{width:30px;height:30px;border-radius:50%;background:#000c;color:#fff;font-size:18px;line-height:30px;text-align:center}
+.thumbs label{display:grid;place-items:center;border:2px dashed var(--line);background:transparent;font-weight:700;font-size:17px;text-align:center}
+.gobar{position:sticky;bottom:14px;margin-top:16px}
+.undo{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;font-size:16px}.undo button{min-height:48px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700;padding:4px 18px}
+</style>
+<section id="s1">
+<h2>写真と動画を選ぶ</h2>
+<label class="pick btn" id="pickBig" for="file"><i></i><i></i><i></i><span class="big accent">＋ アルバムから選ぶ</span></label>
+<div class="thumbs" id="thumbs"></div>
+<p class="note" id="count">3こ以上がおすすめ</p>
+<p class="note" id="waitNote" hidden>✓ を押したあと、iPhoneの準備で少し待ちます</p>
+<div class="undo" id="undo" hidden><span>はずしました</span><button type="button" id="undoBtn">もどす</button></div>
+<div class="gobar"><button class="big accent" id="go1" type="button" hidden>動画をつくる</button></div>
+</section>
+
+<style>
+.st{display:flex;align-items:center;gap:14px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 20px;font-size:19px;font-weight:700}
+.st i{width:30px;height:30px;border-radius:50%;border:3px solid var(--accent);border-top-color:transparent;flex:none;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<section id="s2" hidden>
+<h2>読みこみ中</h2>
+<div class="st"><i></i><span>写真と動画を読みこんでいます</span></div>
+</section>
+
+<style>
+.stage{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;place-items:center;background:var(--soft);border-radius:22px;padding:10px;height:min(44vh,400px);scroll-margin-top:10px}
+#cv{grid-area:1/1;max-height:100%;max-width:100%;border-radius:12px;background:#111;display:block}
+.playover{grid-area:1/1;place-self:end start;margin:0 0 6px 6px;width:60px;height:60px;border-radius:50%;border:0;background:#ffffffd9;color:#151311;font-size:22px;padding-left:5px;box-shadow:0 6px 20px #0005;z-index:1}
+.seg{display:flex;gap:6px;background:var(--soft);border-radius:999px;padding:5px;margin-top:12px}
+.seg button{flex:1;min-height:56px;border:0;border-radius:999px;background:transparent;font:700 16px Inter,"Noto Sans JP",sans-serif}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.seg small{display:block;font-size:14px;font-weight:500;opacity:.85}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.tiles button{border:3px solid transparent;border-radius:18px;background:var(--card);padding:6px 6px 8px;font:800 16px Inter,"Noto Sans JP",sans-serif}
+.tiles button[aria-pressed=true]{border-color:var(--accent)}
+.tiles canvas{width:100%;aspect-ratio:1;border-radius:12px;display:block;background:#222;object-fit:cover;margin-bottom:6px}
+.tiles small{display:block;font-size:14px;font-weight:500;opacity:.85}
+.banner{background:var(--card);border:2px solid var(--accent);border-radius:18px;padding:14px;margin-top:12px;font-weight:700;text-align:center;min-height:66px}
+.banner small{display:block;font-size:16px;font-weight:500}
+.banner button{margin-top:10px}
+.sc{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px;margin-top:10px}
+.sc.cur{border-color:var(--accent)}
+.sc .tb{position:relative;border:0;padding:0;background:transparent;align-self:start}
+.sc .tb canvas{width:104px;height:auto;border-radius:10px;display:block;background:#222}
+.sc .tb i{position:absolute;left:36px;top:22px;width:32px;height:32px;border-radius:50%;background:#ffffffd9;color:#151311;font-style:normal;font-size:14px;line-height:32px;text-align:center;padding-left:3px}
+.sc .tag{font:600 14px Inter,"Noto Sans JP",sans-serif;opacity:.8;margin-top:4px;text-align:center}
+.sc p{white-space:pre-line;margin:2px 0 4px;font-weight:700;font-size:18px;line-height:1.4;min-height:50px}
+.sc p.off{opacity:.55;font-weight:500}
+.dots{display:flex;gap:7px;margin-bottom:8px;min-height:12px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--accent)}
+.sc .b2{display:flex;gap:12px;grid-column:1/-1}.sc .b2 button{flex:1;min-height:56px;border-radius:14px;border:2px solid var(--line);background:transparent;font-size:17px;font-weight:700}
+.sc .lab{grid-column:1/-1;font-size:14px;font-weight:700;opacity:.8;margin:2px 0 -6px}
+.sc .cands{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-height:76px}
+.sc .cands button{border:3px solid transparent;border-radius:12px;padding:0;background:var(--soft);overflow:hidden;min-height:70px}
+.sc .cands button[aria-pressed=true]{border-color:var(--accent)}
+.sc .cands canvas{width:100%;height:70px;object-fit:cover;display:block}
+.sc .cands .ph{grid-column:1/-1;display:grid;place-items:center;border-radius:12px;background:var(--soft);font-size:16px;font-weight:700;opacity:.8}
+.sc .seg{grid-column:1/-1;margin-top:0;border-radius:16px}.sc .seg button{border-radius:12px;font-size:15px}
+.post{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}
+.post b{font-size:14px;opacity:.8;display:block}.post p{margin:6px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post button{min-height:52px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:700;padding:6px 18px;width:100%}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:2px solid var(--line);padding:10px max(16px,4vw) calc(10px + env(safe-area-inset-bottom,0px))}
+#bar div{display:flex;gap:12px;max-width:728px;margin:0 auto}#bar .big{min-height:68px}
+#ov{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+.ovin{width:min(100%,520px);display:grid;gap:14px;text-align:center}
+.ovin h2{margin:0;font-size:clamp(26px,6.5vw,36px)}.ovin p{margin:0;font-size:18px}
+#ovStage{height:min(38vh,340px);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;place-items:center}
+.prog{height:14px;border-radius:99px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--accent)}
+</style>
+<section id="s3" hidden>
+<div class="stage" id="stage"><canvas id="cv" width="720" height="1280" aria-label="できあがった動画"></canvas><button id="playbig" class="playover" type="button" aria-label="再生">▶</button></div>
+<p class="note" id="msg" aria-live="polite"></p>
+<div id="themeBox"><h3 style="margin-top:18px">タイトル <small style="font-size:14px;font-weight:500;opacity:.8">動画のはじめに出ます</small></h3><div id="themes" style="display:grid;gap:10px"></div></div>
+<div class="seg" id="fmts"><button type="button" data-f="ig">Instagram<small>たて 9:16</small></button><button type="button" data-f="yt">YouTube<small>よこ 16:9</small></button></div>
+<h3>スタイル</h3>
+<div class="tiles" id="styles"></div>
+
+<h3>字幕</h3>
+<div class="banner" id="banner" hidden><span id="bannerText"></span><small id="bannerSub"></small><button class="ghost" id="aiGo" type="button">AIで字幕をつくる</button></div>
+<div id="orderBox" hidden><p class="note" style="margin-top:12px">話の順にならべました</p><div class="row"><button class="ghost" id="orderUndo" type="button">もとの順にもどす</button></div></div>
+<div id="toneBox"><div class="seg" id="tones"></div>
+<p class="note" id="toneNote" aria-live="polite"></p>
+<div class="row" id="undoTelRow" hidden><button class="ghost" id="undoTel" type="button">前の字幕にもどす</button></div></div>
+<div id="scenes"></div>
+<div class="row" id="regenRow" style="margin-top:16px"><button class="ghost" id="regenBtn" type="button">字幕をつくり直す</button></div>
+<div id="sndBox"><h3>音</h3>
+<div class="seg" id="snd"><button type="button" data-s="1">動画の声も入れる</button><button type="button" data-s="0">音楽だけ</button></div></div>
+
+<div id="posts" hidden>
+<h3>投稿文</h3>
+<div class="post"><b>Instagram</b><p id="igText"></p><button type="button" data-copy="igText" data-l="Instagramの文をコピー">Instagramの文をコピー</button></div>
+<div class="post"><b>YouTube タイトル</b><p id="ytTitle"></p><button type="button" data-copy="ytTitle" data-l="タイトルをコピー">タイトルをコピー</button><b style="margin-top:14px">YouTube 説明</b><p id="ytDesc"></p><button type="button" data-copy="ytDesc" data-l="説明をコピー">説明をコピー</button></div>
+</div>
+<div class="row" style="margin-top:34px"><button class="ghost" id="repick" type="button">写真をえらび直す</button></div>
+<div class="row" style="margin-top:28px"><button class="plain" id="restart" type="button">ぜんぶ消す</button></div>
+</section>
+</main>
+<div id="bar" hidden><div><button class="big" id="play" type="button">▶ 再生</button><button class="big accent" id="save" type="button">保存</button></div></div>
+<div id="ov" hidden><div class="ovin"><div id="ovStage" hidden></div><h2 id="ovTitle"></h2><p id="ovBody"></p><div class="prog" id="ovProg" hidden><i></i></div><div id="ovBtns" style="display:grid;gap:12px"></div></div></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const cv = $('#cv');
+const eo = (x) => 1 - (1 - x) ** 3, eio = (x) => x < 0.5 ? 4 * x * x * x : 1 - ((-2 * x + 2) ** 3) / 2, cl = (x) => Math.max(0, Math.min(1, x)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, f) => a + (b - a) * f;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = { items: [], st: null, fmt: 'ig', tone: 0, vsound: true, ai: null, P: null, out: null, cur: 0, gen: 0, capMode: 'mix', loading: false, thinking: false, stage: '', aiFail: '', exporting: false, saving: false, cache: {}, prev: null, DATE: '', DAY: '' };
+let g = cv.getContext('2d'), W = 720, H = 1280, raf = 0, AC = null, dest = null, master = null, NB = null, recAbort = null, aiCtl = null, lastRemoved = null, undoTimer = 0;
+const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const SERIF = '"Shippori Mincho", "Hiragino Mincho ProN", serif', SANS = '"Noto Sans JP", "Hiragino Sans", sans-serif', INTER = 'Inter, "Noto Sans JP", sans-serif';
+const FMTS = { ig: { w: 720, h: 1280, name: 'Instagram' }, yt: { w: 1280, h: 720, name: 'YouTube' } };
+const STYLES = [
+  { id: 'vlog', name: 'Vlog', sub: '明るい', bpm: 92, fade: 0.4, prog: [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]] },
+  { id: 'cine', name: 'Cinema', sub: '映画風', bpm: 80, fade: 0.9, prog: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]] },
+  { id: 'mag', name: 'Magazine', sub: '雑誌風', bpm: 110, fade: 0.55, prog: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]] },
+];
+const TONES = [{ n: 'ごきげん', d: 'うれしくて思わず出た声' }, { n: 'しみじみ', d: '小さくつぶやく、余韻のある声' }, { n: 'おもしろ', d: 'ひとことツッコミ、オチのある声' }];
+const MAXTOTAL = 180, MAXSCENE = 60, MAXAUTO = 20;
+S.st = STYLES[0];
+const idle = () => !raf && !recAbort;
+const quiet = () => !raf && !recAbort && !S.exporting;
+const gone = (it) => !S.items.includes(it);
+
+/* ---------- capabilities ---------- */
+const capOf = (name) => { try { return window.claude && window.claude.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+const capS = capOf('sample'), capD = capOf('downloads');
+let sample = null, sampleOff = false;
+capS.then((x) => { sample = x; if (!$('#s3').hidden) sync(); });
+const getSample = async () => { if (sampleOff) return null; return sample || Promise.race([capS, wait(5000).then(() => null)]); };
+const getDl = () => Promise.race([capD, wait(5000).then(() => null)]);
+
+/* ---------- screens and overlay ---------- */
+function show(id) {
+  stop();
+  ['#s1', '#s2', '#s3'].forEach((s) => { $(s).hidden = s !== id; });
+  $('#bar').hidden = id !== '#s3';
+  window.scrollTo(0, 0);
+}
+function ovShow(o) {
+  $('#ov').hidden = false; $('#main').inert = true; $('#bar').inert = true;
+  $('#ovTitle').textContent = o.title || ''; $('#ovBody').textContent = o.body || ''; $('#ovBody').hidden = !o.body;
+  $('#ovProg').hidden = o.progress == null; $('#ovProg').firstElementChild.style.width = Math.round((o.progress || 0) * 100) + '%';
+  $('#ovStage').hidden = !o.stage;
+  if (o.stage) { if (cv.parentNode !== $('#ovStage')) $('#ovStage').append(cv); } else if (cv.parentNode !== $('#stage')) $('#stage').prepend(cv);
+  const box = $('#ovBtns'); box.textContent = '';
+  (o.buttons || []).forEach((b) => { const el = document.createElement('button'); el.type = 'button'; el.className = b.cls || 'ghost'; el.textContent = b.label; el.onclick = () => { audio(); prepVideos(); b.fn(el); }; box.append(el); });
+}
+function ovHide() { $('#ov').hidden = true; $('#main').inert = false; $('#bar').inert = false; if (cv.parentNode !== $('#stage')) $('#stage').prepend(cv); }
+const ask = (o, btns) => new Promise((res) => ovShow({ ...o, buttons: btns.map((b, i) => ({ label: b.label, cls: b.cls, fn: () => res(i) })) }));
+
+/* ---------- picking ---------- */
+function cover(ctx, el, w, h, iw, ih) { const s = Math.max(w / iw, h / ih); try { ctx.drawImage(el, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s); } catch (e) {} }
+let loadChain = [Promise.resolve(), Promise.resolve()], loadN = 0;
+const queued = (fn) => { const k = loadN++ % 2, p = loadChain[k].then(fn, fn); loadChain[k] = p.catch(() => {}); return p; };
+function freeItem(it) { try { if (it.kind === 'vid') { it.el.pause(); it.el.removeAttribute('src'); it.el.load(); URL.revokeObjectURL(it.url); } else if (it.el && it.el.width) it.el.width = 0; if (it.cands) it.cands.forEach((c) => { if (c.shot) c.shot.width = 0; }); if (it._scan) it._scan.sm.forEach((x) => { if (x.th) x.th.width = 0; }); } catch (e) {} }
+function addFile(f) {
+  const url = URL.createObjectURL(f);
+  const it = { kind: f.type.startsWith('video') ? 'vid' : 'img', url, mod: f.lastModified, w: 0, h: 0, full: 0, dur: 0, start: 0, lenMode: 0, faces: [], track: [], U0: null, allU: null, tel: [], ti: 0, off: false, touched: false, ai: false, done: false, cands: null, ci: 0 };
+  const th = document.createElement('canvas'); th.width = th.height = 192; it.thumb = th;
+  if (it.kind === 'vid') {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = url; it.el = v;
+    it.loaded = new Promise((r) => {
+      let fin = false;
+      const ok = (bad) => { if (fin) return; fin = true; it.w = v.videoWidth; it.h = v.videoHeight; it.full = v.duration && isFinite(v.duration) ? v.duration : 4; it.dur = Math.min(6, it.full); if (bad || !it.w) drop(it); r(); };
+      v.addEventListener('loadeddata', () => ok(false)); v.addEventListener('loadedmetadata', () => setTimeout(() => ok(false), 1500)); v.addEventListener('error', () => ok(true)); setTimeout(() => ok(v.readyState < 1), 9000);
+    });
+    it.loaded.then(() => { if (it.w && !it.bad) locked(() => seek(v, 0.05)).then(() => cover(th.getContext('2d'), v, 192, 192, it.w, it.h)); });
+  } else {
+    it.loaded = queued(() => new Promise((r) => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        it.el = c; it.w = c.width; it.h = c.height;
+        cover(th.getContext('2d'), c, 192, 192, it.w, it.h);
+        im.onerror = null; URL.revokeObjectURL(url); r();
+      };
+      im.onerror = () => { drop(it); r(); };
+      im.src = url;
+    }));
+  }
+  S.items.push(it);
+  it.loaded.then(() => bgKick());
+}
+function drop(it) { it.bad = true; S.items = S.items.filter((x) => x !== it); thumbs(); $('#count').textContent = '読みこめないものは外しました'; }
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  $('#waitNote').hidden = false;
+  const probe = new Image();
+  probe.onload = () => { if (probe.naturalWidth) $('#file').accept = 'image/*,image/heic,image/heif,.heic,.heif,video/*'; };
+  probe.src = 'data:image/heic;base64,AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAXxtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAABoAABAAAAAAAAACgAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAA5waXRtAAAAAAABAAAA/GlwcnAAAADcaXBjbwAAAHVodmNDAQNwAAAAkAAAAAAAHvAA/P34+AAADwNgAAEAGEABDAH//wNwAAADAJAAAAMAAAMAHroCQGEAAQApQgEBA3AAAAMAkAAAAwAAAwAeoCCBBZbqrprm4CGgwIAAAAyAAAADAIRiAAEABkQBwXPBiQAAABNjb2xybmNseAABAA0ABoAAAAAUaXNwZQAAAAAAAABAAAAAQAAAAChjbGFwAAAAEAAAAAEAAAAQAAAAAf///9AAAAAC////0AAAAAIAAAAQcGl4aQAAAAADCAgIAAAAGGlwbWEAAAAAAAAAAQABBYECAwWEAAAAMG1kYXQAAAAkKAGvGSE5Eu9dpb/3iP+XpX83W3ymSqaXBNeImQsDgYCNkZ04';
+}
+$('#file').onchange = (e) => {
+  let note = '';
+  [...e.target.files].forEach((f) => {
+    if (S.items.length >= 20) { note = '20こまで使えます'; return; }
+    if (f.type.startsWith('video') && S.items.filter((x) => x.kind === 'vid').length >= 6) { note = '動画は6本まで使えます'; return; }
+    addFile(f);
+  });
+  e.target.value = ''; thumbs(); if (note) $('#count').textContent = note;
+  faceLib().catch(() => {});
+};
+function thumbs() {
+  const box = $('#thumbs'); box.textContent = '';
+  S.items.forEach((it, i) => {
+    const d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = String(i + 1).padStart(2, '0');
+    const x = document.createElement('button'); x.type = 'button'; x.innerHTML = '<span>×</span>'; x.setAttribute('aria-label', (i + 1) + '番目を外す');
+    x.onclick = () => {
+      const k = S.items.indexOf(it); if (k < 0) return;
+      if (lastRemoved && gone(lastRemoved.it)) freeItem(lastRemoved.it);
+      lastRemoved = { it, i: k }; S.items.splice(k, 1); thumbs(); $('#undo').hidden = false;
+      clearTimeout(undoTimer); undoTimer = setTimeout(() => { $('#undo').hidden = true; if (lastRemoved && gone(lastRemoved.it)) freeItem(lastRemoved.it); lastRemoved = null; }, 6000);
+    };
+    d.append(it.thumb, b, x); box.append(d);
+  });
+  const n = S.items.length;
+  if (n) { const l = document.createElement('label'); l.className = 'btn'; l.htmlFor = 'file'; l.textContent = '＋ 追加'; box.append(l); }
+  $('#pickBig').hidden = n > 0; $('#go1').hidden = !n;
+  $('#count').textContent = n ? n + 'こ えらびました' : '3こ以上がおすすめ';
+}
+$('#undoBtn').onclick = () => { clearTimeout(undoTimer); if (lastRemoved) { const r = lastRemoved.it; S.items.splice(Math.min(lastRemoved.i, S.items.length), 0, r); if (r.kind === 'vid' && !r.cands) r.done = false; lastRemoved = null; } $('#undo').hidden = true; thumbs(); bgKick(); };
+
+/* ---------- face detection ---------- */
+function once(el, ev, ms) { return new Promise((r) => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener(ev, f); r(); }; el.addEventListener(ev, f); setTimeout(f, ms); }); }
+async function seek(v, t) { if (v.readyState < 1 || Math.abs(v.currentTime - t) < 0.02) return; try { v.currentTime = t; } catch (e) { return; } await once(v, 'seeked', 2500); }
+let lock = Promise.resolve();
+const locked = (fn) => { const p = lock.then(fn, fn); lock = p.catch(() => {}); return p; };
+function snap(it, max, sx, sy, sw, sh) {
+  sx = sx || 0; sy = sy || 0; sw = sw || it.w; sh = sh || it.h;
+  const k = Math.min(1, max / Math.max(sw, sh)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+  try { c.getContext('2d').drawImage(it.el, sx, sy, sw, sh, 0, 0, c.width, c.height); } catch (e) {}
+  return c;
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
+let faceReady = null;
+function faceLib() {
+  if (!faceReady) {
+    const p = (async () => {
+      await loadScript('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js');
+      await loadScript('model.js');
+      const fa = window.faceapi, tf = fa.tf;
+      try { await tf.setBackend('webgl'); } catch (e) { await tf.setBackend('cpu'); }
+      await tf.ready();
+      const bin = Uint8Array.from(atob(window.TFD.b64), (c) => c.charCodeAt(0)).buffer;
+      fa.nets.tinyFaceDetector.loadFromWeightMap(tf.io.decodeWeights(bin, window.TFD.weights));
+      return fa;
+    })();
+    faceReady = Promise.race([p, wait(15000).then(() => { throw new Error('timeout'); })]);
+    faceReady.catch(() => { faceReady = null; });
+  }
+  return faceReady;
+}
+async function detectOn(fa, c, size, free) {
+  let r = [];
+  try { r = await Promise.race([fa.detectAllFaces(c, new fa.TinyFaceDetectorOptions({ inputSize: size, scoreThreshold: 0.45 })), wait(8000).then(() => [])]); } catch (e) { r = []; }
+  const m = Math.min(c.width, c.height), cw = c.width, ch = c.height;
+  if (free) c.width = 0;
+  return r.filter((d) => { const q = d.box.width / d.box.height, sz = Math.max(d.box.width, d.box.height) / m; return q > 0.6 && q < 1.6 && (sz > 0.45 ? d.score >= 0.8 : (d.score >= 0.55 || sz > 0.06)); })
+    .map((d) => ({ x: d.box.x / cw, y: d.box.y / ch, w: d.box.width / cw, h: d.box.height / ch, s: d.score }));
+}
+function dedupe(list) {
+  const out = [];
+  list.sort((a, b) => b.w * b.h - a.w * a.h).forEach((b) => {
+    const dup = out.some((o) => { const ix = Math.max(0, Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x)), iy = Math.max(0, Math.min(o.y + o.h, b.y + b.h) - Math.max(o.y, b.y)); return ix * iy > 0.3 * b.w * b.h; });
+    if (!dup) out.push(b);
+  });
+  return out;
+}
+async function detectPhoto(fa, it) {
+  let all = await detectOn(fa, snap(it, 1280), 608, true);
+  if (!all.length) all = await detectOn(fa, snap(it, 480), 320, true);
+  const long = Math.max(it.w, it.h), short = Math.min(it.w, it.h);
+  const tile = async (sx, sy, ts, minS) => { const r = await detectOn(fa, snap(it, 512, sx, sy, ts, ts), 512, true); all = all.concat(r.filter((q) => q.s >= minS).map((q) => ({ x: (sx + q.x * ts) / it.w, y: (sy + q.y * ts) / it.h, w: q.w * ts / it.w, h: q.h * ts / it.h, s: q.s }))); };
+  if (long / short > 1.4) { const n = Math.ceil(long / short) + 1; for (let i = 0; i < n; i++) { const o = (long - short) * i / (n - 1); await tile(it.w >= it.h ? o : 0, it.w >= it.h ? 0 : o, short, 0.45); } }
+  if (!all.length) {
+    const ts = Math.min(short, long * 0.5), nx = Math.max(1, Math.ceil((it.w - ts) / ts) + 1), ny = Math.max(1, Math.ceil((it.h - ts) / ts) + 1);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) await tile(nx > 1 ? (it.w - ts) * i / (nx - 1) : 0, ny > 1 ? (it.h - ts) * j / (ny - 1) : 0, ts, 0.6);
+  }
+  return dedupe(all);
+}
+function unionOf(list, iw, ih) {
+  if (!list.length) return null;
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  for (const b of list) { const bx = b.x * iw, by = b.y * ih, bw = b.w * iw, bh = b.h * ih; x1 = Math.min(x1, bx - 0.3 * bw); x2 = Math.max(x2, bx + 1.3 * bw); y1 = Math.min(y1, by - 0.5 * bh); y2 = Math.max(y2, by + 1.3 * bh); }
+  x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(iw, x2); y2 = Math.min(ih, y2);
+  let a1 = 1e9, b1 = 1e9, a2 = -1e9, b2 = -1e9;
+  for (const b of list) { const bx = b.x * iw, by = b.y * ih, bw = b.w * iw, bh = b.h * ih; a1 = Math.min(a1, bx - 0.06 * bw); a2 = Math.max(a2, bx + 1.06 * bw); b1 = Math.min(b1, by - 0.22 * bh); b2 = Math.max(b2, by + 1.1 * bh); }
+  a1 = Math.max(0, a1); b1 = Math.max(0, b1); a2 = Math.min(iw, a2); b2 = Math.min(ih, b2);
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1, T: { x: a1, y: b1, w: a2 - a1, h: b2 - b1 } };
+}
+const rmix = (p, q, f) => ({ x: mix(p.x, q.x, f), y: mix(p.y, q.y, f), w: mix(p.w, q.w, f), h: mix(p.h, q.h, f) });
+const runion = (rs) => { const x1 = Math.min(...rs.map((r) => r.x)), y1 = Math.min(...rs.map((r) => r.y)), x2 = Math.max(...rs.map((r) => r.x + r.w)), y2 = Math.max(...rs.map((r) => r.y + r.h)); return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }; };
+function buildTrack(it) {
+  if (it.kind === 'img') { it.U0 = unionOf(it.faces.length ? it.faces[0].b : [], it.w, it.h); return; }
+  const tr = it.faces.map((f) => ({ t: f.t, U: unionOf(f.b, it.w, it.h) }));
+  if (!tr.some((x) => x.U)) { it.track = []; it.allU = null; return; }
+  for (let i = 1; i < tr.length; i++) if (!tr[i].U) tr[i].U = tr[i - 1].U;
+  for (let i = tr.length - 2; i >= 0; i--) if (!tr[i].U) tr[i].U = tr[i + 1].U;
+  it.track = tr;
+  it.allU = runion(tr.map((x) => x.U)); it.allU.T = runion(tr.map((x) => x.U.T));
+}
+function vidU(it, t, cw, ch) {
+  const tr = it.track; if (!tr.length) return null;
+  const a = it.allU; if (a && a.w <= cw && a.h <= ch) return a;
+  if (t <= tr[0].t) return tr[0].U;
+  for (let i = 1; i < tr.length; i++) if (t <= tr[i].t) { const p = tr[i - 1], q = tr[i], f = (t - p.t) / (q.t - p.t), u = rmix(p.U, q.U, f); u.T = rmix(p.U.T, q.U.T, f); return u; }
+  return tr[tr.length - 1].U;
+}
+
+/* ---------- choosing the good scenes of a video ---------- */
+function clipRange(it, c, mode) {
+  const full = it.full; let a = c.start, b = c.end;
+  if (b - a < 4) { a = c.peak - 2; b = c.peak + 2; if (a < 0) { b -= a; a = 0; } if (b > full) { a = Math.max(0, a - (b - full)); b = full; } }
+  if (mode === 1) { const m = clamp(c.peak, a + 2, Math.max(a + 2, b - 2)); return [Math.max(a, m - 2), Math.min(b, m + 2)]; }
+  if (mode === 2) { const ex = Math.max(3, (b - a) * 0.5); const a2 = Math.max(0, a - ex); return [a2, Math.min(full, b + ex, a2 + MAXSCENE)]; }
+  return [a, b];
+}
+// What is shown for a candidate: source range [a, b] and playback speed. A long, continuous event is kept whole and sped up.
+function clipOf(it, c, mode) {
+  const fast = (c.speed || 1) > 1;
+  if (fast && mode === 0) return { a: c.start, b: c.end, sp: c.speed };
+  if (fast && mode === 2) return { a: c.start, b: Math.min(c.end, c.start + MAXSCENE), sp: 1 };
+  const r = clipRange(it, c, mode); return { a: r[0], b: r[1], sp: 1 };
+}
+function applyCand(it) {
+  const c = it.cands[it.ci], q = clipOf(it, c, it.lenMode || 0);
+  it.start = q.a; it.speed = q.sp; it.dur = Math.max(1, (q.b - q.a) / q.sp);
+  it.faces = c.faces.filter((f) => f.t >= q.a - 0.8 && f.t <= q.b + 0.8); buildTrack(it);
+}
+async function sampleAt(fa, it, t) {
+  const c = await locked(async () => { if (gone(it)) return null; await seek(it.el, t); return snap(it, 416); });
+  if (!c) return null;
+  const b = fa ? dedupe(await detectOn(fa, c, 416)) : [];
+  const k = document.createElement('canvas'); k.width = 48; k.height = 27;
+  const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, 48, 27);
+  const d = x.getImageData(0, 0, 48, 27).data; let mean = 0, sharp = 0, prev = 0;
+  for (let i = 0; i < 48 * 27; i++) { const l = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]; mean += l; if (i % 48) sharp += Math.abs(l - prev); prev = l; }
+  return { t, b, c, mean: mean / 1296, sharp: sharp / 1296, face: Math.min(1, b.filter((f) => f.s >= 0.6).reduce((a, f) => a + f.w * f.h, 0) * 12) + (b.some((f) => f.s >= 0.6) ? 0.25 : 0) };
+}
+const scoreOf = (x, ms) => 1.6 * x.face + 0.7 * x.sharp / ms - (x.mean > 235 ? 0.5 : 0);
+const hasT = (c, t, tol) => c.faces.some((f) => Math.abs(f.t - t) < (tol || 0.6));
+// Returns true when finished (or the item is gone), false when it had to yield to playback or recording.
+async function scanVideo(fa, it, coarseOnly) {
+  const full = it.full, sc = it._scan || (it._scan = { sm: [] });
+  if (!it.cands) {
+    if (full <= 6.5) { it.cands = [{ peak: full / 2, start: 0, end: full, faces: [], shot: null, gl: true, gr: true, th: -9 }]; it.candsFull = true; }
+    else {
+      const n = Math.min(24, Math.max(5, Math.ceil(full / 1.5))), dt = full / n;
+      while (sc.sm.length < n) {
+        if (!quiet()) return false; if (gone(it)) return true;
+        const x = await sampleAt(fa, it, Math.min(full - 0.15, (sc.sm.length + 0.5) * dt)); if (!x) return true;
+        { const k = 256 / Math.max(x.c.width, x.c.height), th = document.createElement('canvas'); th.width = Math.max(1, Math.round(x.c.width * k)); th.height = Math.max(1, Math.round(x.c.height * k)); th.getContext('2d').drawImage(x.c, 0, 0, th.width, th.height); x.th = th; }
+        sc.sm.push(x);
+      }
+      const sm = sc.sm, ms = Math.max(1, ...sm.map((x) => x.sharp)), dark = sm.every((x) => x.mean < 45);
+      sm.forEach((x) => { x.s = scoreOf(x, ms); });
+      sc.ms = ms; sc.dark = dark;
+      const med = sm.map((x) => x.s).sort((a, b) => a - b)[Math.floor(n / 2)];
+      const order = sm.map((x, i) => i).filter((i) => dark || sm[i].mean >= 45).sort((a, b) => sm[b].s - sm[a].s);
+      if (!order.length) order.push(0);
+      // when every part of the video looks alike there is no scene to follow: take a fixed stretch around the best moment
+      const flat = sm[order[0]].s < med * 1.15 + 0.05;
+      const mkc = (p) => { const t = sm[p].t, a = flat ? Math.max(0, t - 3) : t, b = flat ? Math.min(full, t + 3) : t; return { peak: t, start: a, end: b, faces: [{ t, b: sm[p].b }], shot: sm[p].c, gl: flat, gr: flat, th: Math.max(sm[p].s * 0.65, med) }; };
+      const used = [];
+      for (const p of order) { if (used.length >= 3) break; if (used.length && sm[p].s < med) break; if (used.every((q) => Math.abs(sm[q].t - sm[p].t) >= Math.max(8, dt * 1.5))) used.push(p); }
+      it.cands = used.map(mkc); it.ci = 0;
+      sm.forEach((x, i) => { if (x.c && !used.includes(i)) x.c.width = 0; x.c = null; });
+      it.candsFull = true; applyCand(it);
+    }
+    it.ci = Math.min(it.ci || 0, it.cands.length - 1);
+  }
+  if (coarseOnly) return true;
+  const c = it.cands[it.ci], mode0 = it.lenMode || 0, others = it.cands.filter((x) => x !== c), ms = sc.ms || 1, okLum = (x) => sc.dark || x.mean >= 45 || full <= 6.5;
+  // grow the scene second by second while it stays as good as its best moment
+  while (!c.gr || !c.gl) {
+    if (!idle()) return false; if (gone(it)) return true;
+    if (c.end - c.start >= MAXAUTO) { c.gl = c.gr = true; break; }
+    if (!c.gr) { const t = c.end + 1; if (t > full - 0.1 || others.some((o) => t > o.peak - 2 && c.end < o.peak)) c.gr = true; else { const x = await sampleAt(fa, it, t); if (!x) return true; x.c.width = 0; if (scoreOf(x, ms) >= c.th && okLum(x)) { c.end = t; c.faces.push({ t, b: x.b }); } else c.gr = true; } }
+    if (!c.gl) { const t = c.start - 1; if (t < 0.05 || others.some((o) => t < o.peak + 2 && c.start > o.peak)) c.gl = true; else { const x = await sampleAt(fa, it, t); if (!x) return true; x.c.width = 0; if (scoreOf(x, ms) >= c.th && okLum(x)) { c.start = t; c.faces.push({ t, b: x.b }); } else c.gl = true; } }
+  }
+  // make sure the part that will be shown has face positions
+  const q0 = clipOf(it, c, it.lenMode || 0), r = [q0.a, q0.b], stp = Math.max(1, q0.sp);
+  for (let t = r[0] + 0.05; t < r[1]; t += stp) {
+    if (hasT(c, t, 0.6 * stp)) continue;
+    if (!idle()) return false; if (gone(it)) return true;
+    const x = await sampleAt(fa, it, t); if (!x) return true;
+    if (!c.shot) c.shot = x.c; else x.c.width = 0;
+    c.faces.push({ t, b: x.b });
+  }
+  c.faces.sort((a, b) => a.t - b.t); c.ready = true;
+  if (it.cands[0] === c && it.ci === 0 && !it.userPick && !sc.pruned) { sc.pruned = true; it.cands = it.cands.filter((x) => { const keep = x === c || x.ready || x.peak < c.start - 2 || x.peak > c.end + 2; if (!keep && x.shot) x.shot.width = 0; return keep; }); }
+  if (it.cands[it.ci] !== c || (it.lenMode || 0) !== mode0) return false;
+  if (!quiet()) return false;
+  applyCand(it);
+  await locked(() => idle() ? seek(it.el, it.start + 0.05) : null);
+  return true;
+}
+let bgOn = false;
+async function bgKick() {
+  if (bgOn) return; bgOn = true;
+  try {
+    let fa = null; try { fa = await faceLib(); } catch (e) {}
+    for (;;) {
+      const todo = S.items.filter((x) => !x.done && !x.bad && x.w); if (!todo.length) break;
+      const first = todo.find((x) => x.kind === 'img' || !x.cands), it = first || todo[0], coarseOnly = !!first && it.kind === 'vid';
+      while (!quiet()) await wait(400);
+      try {
+        if (it.kind === 'img') { if (fa) it.faces = [{ t: 0, b: await detectPhoto(fa, it) }]; buildTrack(it); it.done = true; }
+        else { const fin = await scanVideo(fa, it, coarseOnly); if (fin && !gone(it) && !coarseOnly) it.done = true; if (coarseOnly) continue; }
+      } catch (e) { if (it.kind === 'vid' && !it.cands) { it.cands = [{ peak: Math.min(2, it.full / 2), start: 0, end: Math.min(it.full, 6), faces: [], shot: null, gl: true, gr: true, ready: true, th: -9 }]; it.ci = 0; applyCand(it); } it.candsFull = true; it.done = true; }
+      if (it.done) { if (!$('#s3').hidden && idle()) { redoCard(it); still(); previews(); } } else await wait(300);
+    }
+  } finally { bgOn = false; if (S.items.some((x) => !x.done && !x.bad && x.w)) setTimeout(bgKick, 300); }
+}
+const pendingN = () => S.items.filter((x) => !x.done).length;
+
+/* ---------- start ---------- */
+function setDate() { if (S.DATE) return; const d = new Date(Math.min(...S.items.map((it) => it.mod || Date.now()))); S.DATE = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); S.DAY = S.DATE + '  ' + WD[d.getDay()]; }
+async function analyze() {
+  if (S.loading) return; S.loading = true;
+  const slow = setTimeout(() => show('#s2'), 500);
+  try { await Promise.all(S.items.map((it) => it.loaded)); S.items = S.items.filter((it) => !it.bad && it.w && it.h); } catch (e) {}
+  clearTimeout(slow); S.loading = false;
+  if (!S.items.length) { show('#s1'); thumbs(); $('#count').textContent = '読みこめませんでした。別の写真をえらんでください'; return; }
+  { const ms = S.items.map((it) => it.mod || 0); if (!S.sorted && Math.max(...ms) - Math.min(...ms) > 120000) { S.items.sort((a, b) => (a.mod || 0) - (b.mod || 0)); S.timeSorted = true; } S.sorted = true; }
+  setDate(); editor(); bgKick();
+  if (S.items.some((it) => !it.ai)) { if (S.thinking) S.again = true; else regen('first'); }
+}
+$('#go1').onclick = () => analyze();
+
+/* ---------- AI text ---------- */
+async function loadFonts() {
+  if (!document.fonts || !document.fonts.load) return;
+  const txt = S.items.flatMap((it) => it.tel).join('') + ((S.ai && S.ai.title) || '') + ' VLOG0123456789.SUNMOTEWDHFRIA—';
+  await Promise.race([Promise.all(['700 40px "Shippori Mincho"', '700 40px "Noto Sans JP"', '600 40px Inter', '400 40px Inter'].map((f) => document.fonts.load(f, txt))).catch(() => {}), wait(4000)]);
+}
+function promptFor(n, full, vids, ctx) {
+  const tone = TONES[S.tone];
+  return 'あなたは、大人のインフルエンサーのVlogを編集している編集者です。添付の画像は、本人が1本のVlogのために選んだ写真・動画のシーンで、全部で' + n + '枚あります（1枚目がシーン1）。\n'
+    + '見る人は、この人のことも、この日のことも知りません。あなたの仕事は、これを「何をした日の動画か」がひと目で伝わり、しかも字幕のことばにセンスがある1本にすることです。本人は話すことや文を書くことがむずかしいので、字幕はすべてあなたが用意します。\n\n'
+    + (full ? 'まず全部の画像を見て、この日の流れを1文で決めてください（story）。そのあとで、ほかのものを story に合わせて作ります。\n\n' : ctx ? 'この動画のタイトルは「' + ctx.title + '」、流れは「' + ctx.story + '」です。これに合わせて作ります。\n\n' : '')
+    + '作るもの:\n'
+    + (full ? '0. story: この日の流れを1文で（例の型:「海辺のカフェに行って、パンケーキを食べて、夕日を見て帰った」）。画面には出しません。\n'
+      + '1. themes: 動画のはじめに大きく出すタイトルを3案。4〜12文字。「場所＋したこと」「主役の物＋の日」「動きのひとこと」のように切り口を変える。「〜の一日」「〜Vlog」「休日の記録」のような、中身のわからないタイトルは作らない。\n'
+      + '2. order: シーン番号を、話として自然な順に並べた配列。' + (S.timeSorted ? 'シーンは撮った時刻の順に並んでいます。明らかにおかしいときだけ入れかえ、' : '') + '元の順で話が通るなら、そのままの番号順にする。全シーンを1回ずつ入れる。\n'
+      : 'シーンはこの順番のまま流れます。順番は変えません。\n')
+    + '3. scenes: シーン番号順' + (full ? '（並べかえる前の番号順）' : '') + 'に1件ずつ。\n'
+    + '   telops は3案:\n'
+    + '   ①説明のひとこと（4〜10文字）: 流れる順に続けて読むと話がつながる、場面の見出し。\n'
+    + '      - 体言止めか、短い話しことばで。「です・ます」「〜しました」「〜しています」は使わない。\n'
+    + '      - その画像にしかない物・場所・動きの名前を入れる。\n'
+    + '      - 「まずは」「つぎは」「しめは」のようなつなぎ言葉は、全体で2〜3回まで。最初のシーンは「どこに来たか／何が始まるか」、最後のシーンは終わりだとわかる言葉にする。\n'
+    + '      - タイトルと同じ言葉をくり返さない。\n'
+    + '   ②気持ちの声（2〜6文字）: その場で思わず出た声。\n'
+    + '   ③気持ちのつぶやき（2〜6文字）: 少し引いた、余韻かユーモアのあるひとこと。\n'
+    + '      - ②③のトーンは「' + tone.n + '」（' + tone.d + '）。\n'
+    + '      - 「おいしい」「楽しい」「うれしい」「かわいい」をそのまま言わない。声にする。\n'
+    + '      - 語尾を全部「〜」や「！」にしない。体言止め、「…」、言い切りをまぜる。\n'
+    + '      - 同じ言葉を別のシーンで使わない。\n'
+    + '   pick: このシーンで最初に出す案の番号（1〜3）。最初のシーンと、場所や出来事が変わるシーンは1。食べる・飲む・笑うなど気持ちが動くシーンは2か3。同じ種類が3シーン続かないようにする。\n'
+    + (vids && vids.length ? '   clips: （動画のシーンだけ）下の説明を見てください。\n' : '')
+    + (full ? '4. outro: 動画の最後に出す、しめのひとこと。3〜8文字（例の型:「また来よう」「ごちそうさま」「いい日でした」）。\n' : '')
+    + '\nことばのセンス:\n'
+    + '- 大人の落ち着いた口調で。幼い言い方（わーい、やったー、ルンルン、〜だね！）、流行りすたりのある言葉（エモい、〜しか勝たん、ぴえん）、性別を決める語尾（〜だわ、〜だぜ）、宣伝の口調（必見、おすすめ、絶品）は使わない。\n'
+    + '- 「素敵な」「楽しい時間」「のんびり」「癒やされる」「最高の」のような、どの動画にも付けられる言葉は使わない。\n'
+    + '- 本人の口ぐせの見本は「幸せ〜」「んま！」です。②③はこの温度で書きます。ただし下の見本や例の言葉そのものは、画像が本当にその内容のときだけ使い、内容ごとに書き分けます。\n'
+    + '  見本（内容ごとにこれくらい変える）:\n'
+    + '  ・カフェ: ①「窓ぎわの席」「きょうはプリン」 ②「かたっ」「これこれ」 ③「…しみる」「おかわり確定」\n'
+    + '  ・海や散歩: ①「朝の海まで」「だれもいない浜」 ②「さむっ」「ひろ〜い」 ③「深呼吸」「来てよかった」\n'
+    + '  ・家のごはん: ①「きょうは鍋」「しめは雑炊」 ②「あつっ」「んま！」 ③「優勝」「…無言」\n'
+    + '- telops・themes・outro のうち9文字以上のものは、2行に分けるときの切れ目に全角スペースを1つだけ入れる。8文字以下のものにはスペースを入れない。\n'
+    + '- 絵文字は使わない。「！」は1案に1つまで。\n'
+    + '\n守ること:\n'
+    + '- 写っている人の名前・年齢・関係・体や健康のことを、推測したり書いたりしない。\n'
+    + '- 画像からわからない事実（店名・地名・値段・日付・出来事）を作らない。店名や地名は、画像に文字が写っているときだけ。\n'
+    + (vids && vids.length ? '\n動画のシーン（シーン' + vids.join('、') + '）:\n'
+      + '- その画像は、1本の動画から時間順に抜いたコマを、左上から右へ、上から下へ並べたものです。各コマの左上に番号があります。\n'
+      + '- この動画の「見どころ」を、始まりのコマ番号と終わりのコマ番号の組で、良い順に最大3つ選び、clips に入れてください（例の型: [[7,9],[2,3]]）。1つの見どころは、ひと続きの出来事にします。別々の見どころは、内容がちがうものにします。\n'
+      + '- 選ぶ基準: 表情がいい（笑顔、おどろき、目線がこちら）、出来事の山場（乾杯、ひと口目、料理や飲み物が届く、景色がひらける、だれかと顔を合わせる）、何をしているかがひと目でわかる、主役が画面の中にしっかり入っている、明るくてぶれていない。\n'
+      + '- 避ける: 歩いているだけ・カメラを振っているだけのコマ、床・天井・手や指で隠れたコマ、暗いコマ、ぶれたコマ、同じ絵がだらだら続く部分、話の流れに関係ない部分。\n'
+      + '- 見どころは、出来事の少し前から終わりまでを入れる。短い出来事は2〜3コマでよい。\n'
+      + '- エレベーターや乗り物で上がっていく・進んでいく、景色が移り変わる、注ぐ、開ける、できあがっていく、のように、始めから終わりまでで1つになっている出来事は、途中で切らない。始まりのコマから終わりのコマまで全部を選ぶ。長くなってかまいません（長い場面は、アプリが早送りにして全部見せます）。\n'
+      + '- telops は、clips の1つ目の場面に合わせてください。\n' : '')
+    + (full ? '\nあわせて投稿文も作ってください。Instagramの投稿文は、1行目で何をした日かがわかる、くだけた1〜3行（60文字以内。字幕と同じ口調で、宣伝の口調にしない）とハッシュタグ5〜8個（広すぎるもの2〜3個と、内容に合う具体的なもの3〜5個）。YouTubeの概要欄は100文字以内。\n' : '')
+    + '\nJSONだけで返してください。形: {' + (full ? '"story":"","themes":["","",""],"order":[1,2,3],' : '') + '"scenes":[{"telops":["","",""],"pick":1' + (vids && vids.length ? ',"clips":[[1,2]]' : '') + '}]' + (full ? ',"outro":"","ig":{"caption":"","tags":["#"]},"yt":{"description":""}' : '') + '} scenesは' + n + '件。';
+}
+const modeTi = (it) => S.capMode === 'say' || (S.capMode === 'mix' && S.items[0] === it) ? 0 : S.capMode === 'feel' ? Math.min(1, it.tel.length - 1) : Math.min(it.pick || 0, it.tel.length - 1);
+function sheetOf(fr) {
+  const w = fr[0].th.width, h = fr[0].th.height, cols = w >= h ? 4 : 6, rows = Math.ceil(fr.length / cols), c = document.createElement('canvas');
+  c.width = cols * w; c.height = rows * h; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+  const tag = Math.round(Math.min(w, h) * 0.26);
+  fr.forEach((f, k) => { const px = (k % cols) * w, py = Math.floor(k / cols) * h; x.drawImage(f.th, px, py); x.fillStyle = '#000d'; x.fillRect(px, py, tag * 1.3, tag); x.fillStyle = '#fff'; x.font = '700 ' + Math.round(tag * 0.72) + 'px sans-serif'; x.fillText(String(k + 1), px + tag * 0.2, py + tag * 0.78); });
+  return c;
+}
+const stage = (s) => { S.stage = s; if (!$('#s3').hidden) sync(); };
+async function makeText(mode) {
+  const gen = S.gen, stale = () => gen !== S.gen;
+  S.aiFail = '';
+  const sm = await getSample();
+  if (!sm || stale()) return false;
+  let max = 0;
+  try { const lim = await sm.limits(); max = lim && lim.images ? lim.images.maxCount : 0; } catch (e) {}
+  if (!max || stale()) return false;
+  const targets = (mode === 'redo' ? S.items.slice() : S.items.filter((it) => !it.ai)).filter((it) => it.w);
+  if (!targets.length) return false;
+  const staged = new Map(), best = new Map(), picks = new Map(), sheets = new Map(), clips = new Map(); let newAi = null, newOrder = null, ok = true, timer = 0;
+  const ctl = (aiCtl = new AbortController());
+  try {
+    stage('scan');
+    for (let w = 0; w < 60 && targets.some((it) => it.kind === 'vid' && !it.candsFull && !it.done && !gone(it)) && !ctl.signal.aborted; w++) await wait(500);
+    if (stale()) return false;
+    stage('ai');
+    timer = setTimeout(() => ctl.abort(), 90000 + 20000 * Math.ceil(targets.length / max));
+    const abortP = new Promise((_, rej) => ctl.signal.addEventListener('abort', () => rej({ code: 'timeout' }))); abortP.catch(() => {});
+    const str = (x, m) => typeof x === 'string' ? x.trim().slice(0, m) : '';
+    for (let c = 0; c < targets.length; c += max) {
+      const part = targets.slice(c, c + max), blobs = [], vids = [];
+      part.forEach((it, i) => {
+        let cvs = null; const sh = it.kind === 'vid' && it.cands ? it.cands.filter((x) => x.shot && x.shot.width) : [];
+        const fr = it.kind === 'vid' && it._scan ? it._scan.sm.filter((x) => x.th && x.th.width) : [];
+        if (fr.length >= 5 && !it.userPick && mode !== 'redo') { cvs = sheetOf(fr); vids.push(i + 1); sheets.set(it, fr); }
+        else if (sh.length > 1 && !it.userPick && mode !== 'redo' && false) {
+          vids.push(i + 1); const w = sh[0].shot.width, h = sh[0].shot.height, tag = Math.round(Math.min(w, h) * 0.2);
+          cvs = document.createElement('canvas'); cvs.width = w * sh.length; cvs.height = h; const x = cvs.getContext('2d');
+          sh.forEach((q, k) => { x.drawImage(q.shot, k * w, 0); x.fillStyle = '#000c'; x.fillRect(k * w, 0, tag, tag); x.fillStyle = '#fff'; x.font = '700 ' + Math.round(tag * 0.7) + 'px sans-serif'; x.fillText(String(k + 1), k * w + tag * 0.3, tag * 0.76); });
+        } else if (it.kind === 'vid' && it.cands && it.cands[it.ci].shot && it.cands[it.ci].shot.width) cvs = it.cands[it.ci].shot;
+        else cvs = snap(it, 640);
+        blobs.push(new Promise((r) => cvs.toBlob(r, 'image/jpeg', 0.75)));
+      });
+      for (let k = 0; k < blobs.length; k++) blobs[k] = await blobs[k];
+      const full = c === 0 && mode !== 'redo' && !(S.ai && S.ai.themes && S.ai.themes.length);
+      const ctx = newAi || S.ai, r = await Promise.race([sm.json(promptFor(part.length, full, vids, ctx && ctx.story ? ctx : null), { images: blobs, signal: ctl.signal, cache: mode === 'redo' ? false : undefined }), abortP]);
+      if (stale()) return false;
+      const sc = Array.isArray(r && r.scenes) ? r.scenes : [];
+      part.forEach((it, i) => {
+        const t = sc[i] && Array.isArray(sc[i].telops) ? sc[i].telops.map((x) => str(x, 24)).filter(Boolean).slice(0, 3) : [];
+        if (t.length) { staged.set(it, t); const pk = sc[i] && +sc[i].pick; picks.set(it, pk >= 1 && pk <= t.length ? pk - 1 : 0); }
+        const fr = sheets.get(it), cl2 = fr && sc[i] && Array.isArray(sc[i].clips) ? sc[i].clips.filter((q) => Array.isArray(q) && Number.isInteger(+q[0]) && Number.isInteger(+q[1]) && +q[0] >= 1 && +q[1] >= +q[0] && +q[1] <= fr.length).slice(0, 3).map((q) => [+q[0] - 1, +q[1] - 1]) : []; if (cl2.length) clips.set(it, cl2);
+      });
+      if (full && r) {
+        const th = (Array.isArray(r.themes) ? r.themes : []).map((x) => str(x, 20)).filter(Boolean).slice(0, 3);
+        newAi = { themes: th, ti: th.length ? 0 : -1, title: th[0] || '', story: str(r.story, 120), outro: str(r.outro, 14), ig: (str(r.ig && r.ig.caption, 300) + '\n\n' + (r.ig && Array.isArray(r.ig.tags) ? r.ig.tags.map((x) => str(x, 40)).filter(Boolean).join(' ') : '')).trim(), desc: str(r.yt && r.yt.description, 400) };
+        const od = Array.isArray(r.order) ? r.order.map((x) => +x - 1) : [];
+        if (part.length === targets.length && targets.length === S.items.length && od.length === part.length && new Set(od).size === od.length && od.every((x) => Number.isInteger(x) && x >= 0 && x < part.length) && od.some((x, k) => x !== k)) newOrder = od.map((x) => part[x]);
+      }
+    }
+  } catch (e) {
+    ok = false;
+    const code = e && e.code;
+    if (['sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) sampleOff = true;
+    S.aiFail = code === 'rate_limited' ? '少し待ってから、もう一度ためしてください' : code === 'not_granted' ? 'AIが許可されませんでした' : '字幕をつくれませんでした';
+  } finally { clearTimeout(timer); if (aiCtl === ctl) aiCtl = null; }
+  if (stale()) return false;
+  if (mode === 'redo' && !ok) return false;
+  if (!staged.size) { if (ok) S.aiFail = '字幕をつくれませんでした'; return false; }
+  while (S.exporting || recAbort) await wait(300);
+  if (stale()) return false;
+  if (mode === 'redo') S.prev = { tone: null, ai: S.ai, items: S.items.map((it) => ({ it, tel: it.tel, ti: it.ti, off: it.off, ai: it.ai })) };
+  staged.forEach((t, it) => { if (gone(it)) return; it.tel = t; it.pick = picks.get(it) || 0; it.ti = modeTi(it); if (!it.touched) it.off = false; it.ai = true; });
+  best.forEach((ci, it) => { if (gone(it) || it.userPick || !it.cands[ci] || it.ci === ci) return; it.ci = ci; applyCand(it); if (!it.cands[ci].ready) { it.done = false; bgKick(); } locked(() => idle() ? seek(it.el, it.start + 0.05) : null).then(() => { if (idle() && !$('#s3').hidden) { redoCard(it); still(); } }); });
+  clips.forEach((list, it) => {
+    if (gone(it) || it.userPick || !it._scan) return;
+    const fr = sheets.get(it), dt = it.full / Math.max(1, it._scan.sm.length), out = [];
+    for (const [a, b] of list) {
+      let st = Math.max(0, fr[a].t - dt / 2), en = Math.min(it.full, fr[b].t + dt / 2);
+      if (en - st > 90) en = st + 90;
+      if (out.some((o) => st < o.end && en > o.start)) continue;
+      const len = en - st, speed = len > 12 ? Math.min(6, Math.round(len / 10 * 2) / 2) : 1;
+      const mid = fr[Math.round((a + b) / 2)];
+      out.push({ peak: clamp(mid.t, st, en), start: st, end: en, faces: fr.filter((x) => x.t >= st - 0.5 && x.t <= en + 0.5).map((x) => ({ t: x.t, b: x.b })), shot: mid.th, gl: true, gr: true, th: -9, ai: true, speed });
+    }
+    if (!out.length) return;
+    it._scan.pruned = true; it.cands = out; it.ci = 0; it.lenMode = 0; it.candsFull = true; applyCand(it); it.done = false; bgKick();
+    locked(() => idle() ? seek(it.el, it.start + 0.05) : null).then(() => { if (idle() && !$('#s3').hidden) { redoCard(it); still(); } });
+  });
+  if (newAi) S.ai = newAi;
+  if (newOrder && newOrder.every((it) => !gone(it)) && newOrder.length === S.items.length && !S.items.some((it) => it.touched || it.userPick)) { S.origOrder = S.items.slice(); S.items = newOrder; S.cur = 0; S.items.forEach((it) => { if (it.tel.length && !it.touched) it.ti = modeTi(it); }); if (!$('#s1').hidden) thumbs(); if (!$('#s3').hidden) scenes(); }
+  return true;
+}
+
+/* ---------- face-aware framing ---------- */
+function region(it, t, A, zp) {
+  const iw = it.w, ih = it.h;
+  let cw, ch;
+  if (iw / ih > A) { ch = ih; cw = ih * A; } else { cw = iw; ch = iw / A; }
+  const U = it.kind === 'vid' ? vidU(it, t, cw, ch) : it.U0;
+  let K = U, cx = iw / 2, cy = ih * 0.45, zmax = 1.1;
+  if (U) {
+    const need = Math.max(U.w / cw, U.h / ch);
+    if (need > 1) {
+      // a big face: keep the face itself whole, let the generous margin go before shrinking the picture
+      const T = U.T || U, k = Math.max(Math.min(need, 1.12), T.w / cw, T.h / ch, 1);
+      cw *= k; ch *= k; if (k < need) K = T;
+    }
+    cx = U.x + U.w / 2; cy = U.y + U.h / 2 + ch * 0.06;
+    zmax = Math.max(1, Math.min(1.12, cw / K.w, ch / K.h));
+  }
+  const z = 1 + (zmax - 1) * cl(zp), w = cw / z, h = ch / z;
+  const fit = (c, s, total, u0, u1) => {
+    if (s >= total) return (total - s) / 2;
+    let lo = 0, hi = total - s;
+    if (K) { lo = Math.max(lo, u1 - s); hi = Math.min(hi, u0); }
+    return clamp(c - s / 2, Math.min(lo, hi), Math.max(lo, hi));
+  };
+  return { x: fit(cx, w, iw, K ? K.x : 0, K ? K.x + K.w : 0), y: fit(cy, h, ih, K ? K.y : 0, K ? K.y + K.h : 0), w, h, U };
+}
+function softOf(it) {
+  if (!it.tiny) { it.tiny = document.createElement('canvas'); it.tiny.width = 20; it.tiny.height = Math.max(8, Math.round(20 * it.h / it.w)); it.soft = document.createElement('canvas'); it.soft.width = 120; it.soft.height = it.tiny.height * 6; }
+  if (it.kind === 'vid' || !it.softDone) { try { it.tiny.getContext('2d').drawImage(it.el, 0, 0, it.tiny.width, it.tiny.height); const x = it.soft.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(it.tiny, 0, 0, it.soft.width, it.soft.height); it.softDone = true; } catch (e) {} }
+  return it.soft;
+}
+function put(it, t, ox, oy, ow, oh, zp) {
+  const r = region(it, t, ow / oh, zp), iw = it.w, ih = it.h, kx = ow / r.w, ky = oh / r.h;
+  g.save(); g.beginPath(); g.rect(ox, oy, ow, oh); g.clip();
+  if (r.x < -1 || r.y < -1 || r.x + r.w > iw + 1 || r.y + r.h > ih + 1) {
+    const tc = softOf(it), s = Math.max(ow / tc.width, oh / tc.height) * 1.1;
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(tc, ox + (ow - tc.width * s) / 2, oy + (oh - tc.height * s) / 2, tc.width * s, tc.height * s);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(ox, oy, ow, oh);
+  }
+  const x1 = Math.max(0, r.x), y1 = Math.max(0, r.y), x2 = Math.min(iw, r.x + r.w), y2 = Math.min(ih, r.y + r.h);
+  try { g.drawImage(it.el, x1, y1, x2 - x1, y2 - y1, ox + (x1 - r.x) * kx, oy + (y1 - r.y) * ky, (x2 - x1) * kx, (y2 - y1) * ky); } catch (e) {}
+  g.restore();
+  const U = r.U; if (!U) return [];
+  return [{ x1: ox + (U.x + U.w * 0.15 - r.x) * kx, x2: ox + (U.x + U.w * 0.85 - r.x) * kx, y1: oy + (U.y + U.h * 0.25 - r.y) * ky, y2: oy + (U.y + U.h * 0.85 - r.y) * ky }];
+}
+
+/* ---------- text layout ---------- */
+const un = () => Math.min(W, H);
+function font(w, px, fam) { g.font = w + ' ' + Math.round(px) + 'px ' + fam; }
+function spacing(v) { if ('letterSpacing' in g) g.letterSpacing = v; }
+const SEGM = window.Intl && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
+const NOHEAD = /^[はがをでにとのもへやかねよなだ、。！？!?ー・…）」』っゃゅょんてたし]/;
+function split2(s) {
+  const sp = s.indexOf('　');
+  if (sp > 0 && sp < s.length - 1) return [s.slice(0, sp), s.slice(sp + 1).replace(/　/g, '')];
+  s = s.replace(/　/g, '');
+  const sp2 = s.indexOf(' '); if (sp2 > 1 && sp2 < s.length - 2) return [s.slice(0, sp2), s.slice(sp2 + 1)];
+  let cand = [];
+  if (SEGM) { for (const x of SEGM.segment(s)) if (x.index > 0) cand.push(x.index); } else for (let i = 1; i < s.length; i++) cand.push(i);
+  const good = cand.filter((i) => !NOHEAD.test(s.slice(i)) && i >= 2 && i <= s.length - 2);
+  if (good.length) cand = good;
+  const mid = s.length / 2; let best = Math.ceil(mid), bd = 1e9;
+  for (const i of cand) { const d = Math.abs(i - mid) - ('でにのとはがをもへ、'.includes(s[i - 1]) ? 1.5 : 0); if (d < bd) { bd = d; best = i; } }
+  return [s.slice(0, best), s.slice(best)];
+}
+function fitLines(text, size, wt, fam, maxW) {
+  const one = text.replace(/　/g, '');
+  for (let s = size; s >= size * 0.8; s -= 2) { font(wt, s, fam); if (g.measureText(one).width <= maxW) return { ls: [one], size: s }; }
+  const ls = split2(text); let s = size; font(wt, s, fam);
+  while (ls.some((l) => g.measureText(l).width > maxW) && s > 14) { s -= 2; font(wt, s, fam); }
+  return { ls, size: s };
+}
+function pickY(cands, size, nl, rects) {
+  let best = cands[0], bo = 1e9;
+  for (const y of cands) {
+    const y1 = y - size * 1.1, y2 = y + size * (0.4 + 1.35 * (nl - 1));
+    let o = 0; for (const r of rects || []) o += Math.max(0, Math.min(y2, r.y2) - Math.max(y1, r.y1)) * Math.max(0, Math.min(W * 0.93, r.x2) - Math.max(W * 0.07, r.x1));
+    if (o < bo - 1) { bo = o; best = y; }
+  }
+  return best;
+}
+const telOf = (it) => it.off ? '' : (it.tel[it.ti] || '');
+function grain(t) {
+  if (!NB) { NB = document.createElement('canvas'); NB.width = NB.height = 160; const x = NB.getContext('2d'), d = x.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 24; } x.putImageData(d, 0, 0); }
+  const o = Math.floor(t * 12) * 53 % 160;
+  g.save(); g.translate(-o, -((o * 7) % 160));
+  for (let y = 0; y < H + 160; y += 160) for (let x = 0; x < W + 160; x += 160) g.drawImage(NB, x, y);
+  g.restore();
+}
+const cineBar = () => W > H * 1.2 ? H * 0.09 : 0;
+function magFrame() {
+  const u = un();
+  if (W > H * 1.2) { const m = u * 0.09; return { x: m, y: m * 1.35, w: W * 0.55 - m, h: H - m * 2.35, hy: m * 0.95, hr: W * 0.55, tx: W * 0.55 + m * 0.8, ty: H * 0.36, tw: W * 0.45 - m * 1.8 }; }
+  const m = u * 0.07; return { x: m, y: H * 0.15, w: W - 2 * m, h: H * 0.5, hy: H * 0.137, hr: W * 0.89, tx: m, ty: H * 0.67, tw: W * 0.89 - m };
+}
+
+/* ---------- timeline and drawing ---------- */
+const OPEN = 2.8;
+const titleOf = () => (S.ai && S.ai.title) || '';
+function plan() {
+  const B = 60 / S.st.bpm, nb = Math.max(4, Math.round(3.4 / B)), tail = Math.max(2.6, 5 * B), lead = titleOf() ? Math.ceil((OPEN + 2.6) / B) * B : 0;
+  const ph = S.items.filter((it) => it.kind !== 'vid').length * nb * B, vs = S.items.filter((it) => it.kind === 'vid').reduce((a, it) => a + it.dur, 0);
+  const k = vs > 0 && ph + vs + tail > MAXTOTAL ? Math.max(0.1, (MAXTOTAL - ph - tail) / vs) : 1, segs = [];
+  let t = 0;
+  S.items.forEach((it, i) => { let d = it.kind === 'vid' ? Math.max(2 * B, Math.round(Math.max(3, it.dur * k) / B) * B) : nb * B; if (i === 0) d = Math.max(d, lead); segs.push({ it, i, a: t, b: t + d }); t += d; });
+  return { segs, end: t, total: t + tail, B };
+}
+function drawSeg(s, lt, a) {
+  const st = S.st.id, d = s.b - s.a, it = s.it, vt = it.kind === 'vid' ? it.el.currentTime : 0;
+  if (st === 'cine') { g.fillStyle = '#0d0c0b'; g.fillRect(0, 0, W, H); const bh = cineBar(); s.fr = put(it, vt, 0, bh, W, H - 2 * bh, lt / d); }
+  else if (st === 'vlog') { g.globalAlpha = a < 1 ? eio(a) : 1; s.fr = put(it, vt, 0, 0, W, H, lt / d); g.globalAlpha = 1; }
+  else {
+    if (a >= 1) { g.fillStyle = '#F3EFE8'; g.fillRect(0, 0, W, H); }
+    const f = magFrame(), x0 = f.x + f.w * (1 - eo(a));
+    g.save(); g.beginPath(); g.rect(x0, f.y, f.x + f.w - x0, f.h); g.clip();
+    put(it, vt, f.x, f.y, f.w, f.h, 0.5 * Math.min(1, lt / d));
+    g.restore();
+  }
+}
+function chrome(t, P, s, k) {
+  const st = S.st.id, u = un(), it = s.it, lt = t - s.a, d = s.b - s.a, tx = telOf(it), land = W > H * 1.2;
+  const title = titleOf(), op = title ? 1 - cl((t - OPEN + 0.5) / 0.5) : 0;
+  const ta = cl((lt - 0.25) / 0.35) * (1 - cl((lt - d + 0.25) / 0.2)) * (title ? cl((t - OPEN) / 0.35) : 1);
+  if (st === 'cine') {
+    g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,170,110,.2)'; g.fillRect(0, 0, W, H); g.restore();
+    const v = g.createRadialGradient(W / 2, H / 2, u * 0.4, W / 2, H / 2, Math.max(W, H) * 0.75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    grain(t);
+    const bh = cineBar();
+    if (bh) { g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); spacing('0.4em'); font(400, u * 0.024, INTER); g.fillStyle = '#F7F3EC99'; g.textAlign = 'center'; g.fillText(S.DATE, W / 2, H - bh * 0.36); spacing('0px'); }
+    if (tx && t < P.end && ta > 0) {
+      spacing('0.1em');
+      const L = fitLines(tx, u * (land ? 0.065 : 0.068), 700, SERIF, W * 0.84), nl = L.ls.length;
+      if (s.ty == null) s.ty = pickY(land ? [H - bh - u * 0.1 - (nl - 1) * L.size * 1.4, bh + u * 0.15] : [H * 0.68, H * 0.2, H * 0.45], L.size, nl, s.fr);
+      const y = s.ty, bt = y - L.size * 1.9, bb = y + L.size * (0.9 + 1.4 * (nl - 1)) + L.size;
+      g.save(); g.globalAlpha = ta;
+      const bg = g.createLinearGradient(0, bt, 0, bb); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(0.5, 'rgba(0,0,0,.55)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = bg; g.fillRect(0, bt, W, bb - bt);
+      font(700, L.size, SERIF); g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = L.size * 0.3; g.fillStyle = '#F7F3EC';
+      L.ls.forEach((l, i) => g.fillText(l, W / 2, y + i * L.size * 1.4));
+      g.restore(); spacing('0px');
+    }
+  } else if (st === 'vlog') {
+    const sg = g.createLinearGradient(0, H * 0.5, 0, H); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.4)'); g.fillStyle = sg; g.fillRect(0, H * 0.5, W, H * 0.5);
+    const tg = g.createLinearGradient(0, 0, 0, H * 0.24); tg.addColorStop(0, 'rgba(0,0,0,.35)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fillRect(0, 0, W, H * 0.24);
+    const pad = u * 0.05;
+    if (op < 1) { g.save(); g.globalAlpha = 1 - op; spacing('0.12em'); font(600, u * 0.028, INTER); g.fillStyle = '#ffffffe6'; g.textAlign = 'left'; g.fillText(S.DAY, pad, land ? pad * 1.5 : H * 0.15); spacing('0px'); g.restore(); }
+    if (tx && t < P.end && ta > 0) {
+      spacing('0.04em');
+      const L = fitLines(tx, u * 0.064, 700, SANS, W * 0.82), nl = L.ls.length;
+      if (s.ty == null) s.ty = pickY(land ? [H * 0.87 - (nl - 1) * L.size * 1.35, H * 0.27] : [H * 0.68, H * 0.25, H * 0.46], L.size, nl, s.fr);
+      g.save(); g.globalAlpha = ta; font(700, L.size, SANS); g.textAlign = 'center'; g.fillStyle = '#fff';
+      g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = L.size * 0.42; g.shadowOffsetY = L.size * 0.04;
+      L.ls.forEach((l, i) => { const yy = s.ty + i * L.size * 1.35; g.fillText(l, W / 2, yy); g.fillText(l, W / 2, yy); });
+      g.restore(); spacing('0px');
+    }
+  } else {
+    const f = magFrame(), ink = '#151311', n = P.segs.length;
+    spacing('0.2em'); font(600, u * 0.024, INTER); g.fillStyle = ink;
+    g.textAlign = 'left'; g.fillText('VLOG  ' + S.DATE, f.x, f.hy);
+    g.textAlign = 'right'; g.fillText(String(k + 1).padStart(2, '0') + ' — ' + String(n).padStart(2, '0'), f.hr, f.hy);
+    spacing('0px');
+    const head = op > 0 ? title : tx;
+    if (head && t < P.end) {
+      const p = op > 0 ? op : eo(cl((lt - 0.3) / 0.6)) * (title ? cl((t - OPEN) / 0.35) : 1), tx = head;
+      const L = fitLines(tx, u * (land ? 0.08 : 0.085), 700, SERIF, f.tw);
+      g.save(); g.globalAlpha = p; g.fillStyle = ink; g.textAlign = 'left'; font(700, L.size, SERIF);
+      L.ls.forEach((l, i) => g.fillText(l, f.tx, f.ty + L.size * (1 + i * 1.35) + (1 - p) * u * 0.03));
+      g.fillStyle = '#E4572E'; g.fillRect(f.tx, f.ty + L.size * (1 + (L.ls.length - 1) * 1.35) + u * 0.04, u * 0.08 * p, u * 0.008);
+      g.restore();
+    }
+  }
+}
+function opener(op, rects) {
+  const u = un(), title = titleOf(), fam = S.st.id === 'vlog' ? SANS : SERIF;
+  g.save(); g.globalAlpha = op; g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(0, 0, W, H);
+  spacing(S.st.id === 'vlog' ? '0.04em' : '0.1em');
+  const L = fitLines(title, u * 0.1, 700, fam, W * 0.8), nl = L.ls.length;
+  const y0 = pickY(W > H * 1.2 ? [H * 0.5, H * 0.3, H * 0.72] : [H * 0.46, H * 0.3, H * 0.66], L.size * 1.5, nl, rects) - (nl - 1) * L.size * 0.68;
+  font(700, L.size, fam); g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = L.size * 0.3;
+  L.ls.forEach((l, i) => g.fillText(l, W / 2, y0 + i * L.size * 1.36 + (1 - op) * u * 0.02));
+  g.shadowBlur = 0; g.fillStyle = '#E4572E'; g.fillRect(W / 2 - u * 0.035, y0 + (L.ls.length - 1) * L.size * 1.36 + u * 0.05, u * 0.07, u * 0.007);
+  spacing('0.4em'); font(400, u * 0.026, INTER); g.fillStyle = '#ffffffd9'; g.fillText(S.DATE, W / 2, y0 + (L.ls.length - 1) * L.size * 1.36 + u * 0.115);
+  g.restore(); spacing('0px');
+}
+function endCard(et) {
+  const st = S.st.id, u = un(), p = eo(cl(et / 0.9)), q = eo(cl((et - 0.4) / 0.8)), title = titleOf(), outro = (S.ai && S.ai.outro) || '', paper = st === 'mag';
+  const ink = paper ? '#151311' : '#fff', fam = st === 'vlog' ? SANS : SERIF, main = outro || title, sub = outro ? title : '';
+  g.save(); g.globalAlpha = p; g.fillStyle = paper ? '#F3EFE8' : 'rgba(13,12,11,.62)'; g.fillRect(0, 0, W, H);
+  g.globalAlpha = q; g.fillStyle = ink; g.textAlign = 'center';
+  let y = H * 0.47;
+  if (main) {
+    spacing(st === 'vlog' ? '0.04em' : '0.1em');
+    const L = fitLines(main, u * 0.092, 700, fam, W * 0.78); font(700, L.size, fam);
+    const y0 = H * 0.46 - (L.ls.length - 1) * L.size * 0.68;
+    L.ls.forEach((l, i) => g.fillText(l, W / 2, y0 + i * L.size * 1.36));
+    y = y0 + (L.ls.length - 1) * L.size * 1.36; spacing('0px');
+  }
+  g.fillStyle = '#E4572E'; g.fillRect(W / 2 - u * 0.035 * q, y + u * 0.05, u * 0.07 * q, u * 0.007);
+  g.fillStyle = ink;
+  if (sub) { font(600, u * 0.036, fam); g.fillText(sub.replace(/　/g, ''), W / 2, y + u * 0.125); }
+  spacing('0.4em'); font(400, u * 0.026, INTER); g.globalAlpha = q * 0.85; g.fillText(S.DATE, W / 2, y + u * (sub ? 0.185 : 0.125)); spacing('0px');
+  g.restore();
+}
+function tryPlay(v) { const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
+function frame(t, P, live) {
+  const n = P.segs.length; if (!n) return;
+  g.save(); g.clearRect(0, 0, W, H);
+  let k = P.segs.findIndex((s) => t < s.b); if (k < 0) k = n - 1;
+  const s = P.segs[k], lt = t - s.a, f = S.st.fade;
+  if (k > 0 && lt < f) {
+    const pr = P.segs[k - 1], a = cl(lt / f);
+    drawSeg(pr, t - pr.a, 1);
+    if (S.st.id === 'cine') { g.globalAlpha = eio(a); drawSeg(s, lt, 1); g.globalAlpha = 1; } else drawSeg(s, lt, a);
+  } else drawSeg(s, lt, 1);
+  chrome(t, P, s, k);
+  if (titleOf() && S.st.id !== 'mag' && t < OPEN) { const op = 1 - cl((t - OPEN + 0.5) / 0.5); if (op > 0) opener(op, P.segs[0].fr); }
+  if (t >= P.end) endCard(t - P.end);
+  g.restore();
+  if (live) P.segs.forEach((x) => {
+    if (x.it.kind !== 'vid') return;
+    const v = x.it.el;
+    if (x === s && t < P.end) {
+      if (!x.started) { x.started = true; x.it.want = true; const sp = x.it.speed || 1, at = (x.it.start || 0) + Math.max(0, lt) * sp; try { v.playbackRate = sp; if (Math.abs(v.currentTime - at) > 0.3) v.currentTime = at; } catch (e) {} tryPlay(v); }
+      else if (v.paused && !v.ended) tryPlay(v);
+    } else if (!(k > 0 && x === P.segs[k - 1] && lt < f)) { x.it.want = false; if (!v.paused) v.pause(); }
+  });
+}
+function withCtx(c, fn) { const keep = [g, W, H]; g = c.getContext('2d'); W = c.width; H = c.height; try { fn(); } finally { [g, W, H] = keep; } }
+
+/* ---------- sound ---------- */
+function audio() {
+  try {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); const comp = AC.createDynamicsCompressor();
+      master.connect(comp); comp.connect(AC.destination);
+      if (AC.createMediaStreamDestination) { dest = AC.createMediaStreamDestination(); comp.connect(dest); }
+    }
+    if (AC.state !== 'running') AC.resume().catch(() => {});
+    return true;
+  } catch (e) { return false; }
+}
+let NBUF = null;
+function nbuf() { if (NBUF) return NBUF; const b = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.6), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return (NBUF = b); }
+function env(node, t, v, a, d, out) { const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + a); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(gn); gn.connect(out); }
+function kick(t, v, out) { const o = AC.createOscillator(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16); env(o, t, v, 0.004, 0.38, out); o.start(t); o.stop(t + 0.42); }
+function noise(t, d, v, f, type, out) { const s = AC.createBufferSource(); s.buffer = nbuf(); const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; s.connect(fl); env(fl, t, v, 0.003, d, out); s.start(t); s.stop(t + d + 0.03); }
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+function keys(m, t, d, v, out, cut) { [['sine', 0, 1], ['triangle', 6, 0.35]].forEach(([ty, det, k]) => { const o = AC.createOscillator(), lp = AC.createBiquadFilter(); o.type = ty; o.frequency.value = hz(m); o.detune.value = det; lp.type = 'lowpass'; lp.frequency.value = cut || 1800; o.connect(lp); env(lp, t, v * k, 0.012, d, out); o.start(t); o.stop(t + d + 0.05); }); }
+function bass(m, t, d, v, out) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = hz(m); env(o, t, v, 0.01, d, out); o.start(t); o.stop(t + d + 0.05); }
+// Schedules the whole score; "from" lets a preview start in the middle of the film.
+function music(P, from) {
+  if (!audio()) return 0;
+  const st = S.st, B = 60 / st.bpm, now = AC.currentTime + 0.08, t0 = now - from, out = AC.createGain(), dk = AC.createGain();
+  out.connect(dk); dk.connect(master);
+  out.gain.setValueAtTime(0.0001, now); out.gain.exponentialRampToValueAtTime(0.7, now + 0.4);
+  const fo = Math.max(now + 0.5, t0 + P.total - 1.4); out.gain.setValueAtTime(0.7, fo); out.gain.exponentialRampToValueAtTime(0.0001, Math.max(fo + 0.3, t0 + P.total));
+  dk.gain.setValueAtTime(1, now);
+  P.segs.forEach((s) => { if (s.it.kind === 'vid' && S.vsound && (s.it.speed || 1) <= 1.25 && t0 + s.b > now + 0.3) { const a = Math.max(now, t0 + s.a - 0.15); dk.gain.setValueAtTime(1, a); dk.gain.linearRampToValueAtTime(0.25, a + 0.25); dk.gain.setValueAtTime(0.25, t0 + s.b - 0.2); dk.gain.linearRampToValueAtTime(1, t0 + s.b); } });
+  S.out = dk;
+  const bars = Math.ceil(P.total / (4 * B)), tm = now - Math.floor(from / (4 * B)) * 4 * B;
+  for (let b = 0; b < bars; b++) {
+    const c = st.prog[b % 4], T = tm + b * 4 * B, drums = b >= 1 && T - tm < P.end - 0.05, last = T - tm >= P.end - 0.05;
+    if (T < now - 0.01) continue;
+    if (st.id === 'cine') {
+      c.forEach((m) => keys(m, T, 4 * B * 1.1, 0.05, out, 1200)); bass(c[0] - 12, T, 4 * B, 0.2, out);
+      if (!last) [0, 1.5, 2, 3].forEach((x, i) => keys(c[(i + 1) % 4] + 12, T + x * B, B * 1.6, 0.07, out, 2600));
+      if (drums) kick(T, 0.35, out);
+    } else if (st.id === 'vlog') {
+      c.forEach((m) => keys(m, T, B * 3.4, 0.055, out, 1600));
+      if (!last) c.forEach((m) => keys(m, T + 2.5 * B, B * 1.2, 0.04, out, 1600));
+      bass(c[0] - 12, T, B * 2, 0.24, out); if (!last) bass(c[0] - 12, T + 2.5 * B, B, 0.2, out);
+      if (drums) { kick(T, 0.75, out); kick(T + 2.5 * B, 0.6, out); [1, 3].forEach((x) => noise(T + x * B, 0.18, 0.28, 1800, 'bandpass', out)); for (let e = 0; e < 8; e++) noise(T + e * B / 2 + (e % 2 ? B * 0.08 : 0), 0.05, e % 2 ? 0.07 : 0.11, 7000, 'highpass', out); }
+    } else {
+      if (!last) [0.5, 1.5, 2.5, 3.5].forEach((x) => c.forEach((m) => keys(m + 12, T + x * B, 0.2, 0.035, out, 3000)));
+      c.forEach((m) => keys(m, T, last ? 4 * B : B * 0.4, 0.03, out, 1400));
+      if (!last) [0.5, 1.5, 2.5, 3.5].forEach((x) => bass(c[0] - 12, T + x * B, B * 0.4, 0.2, out)); else bass(c[0] - 12, T, 4 * B, 0.2, out);
+      if (drums) { for (let x = 0; x < 4; x++) { kick(T + x * B, 0.8, out); noise(T + (x + 0.5) * B, 0.11, 0.1, 8000, 'highpass', out); } [1, 3].forEach((x) => noise(T + x * B, 0.12, 0.25, 1300, 'bandpass', out)); }
+    }
+  }
+  return t0;
+}
+function prepVideos() {
+  S.items.forEach((it) => {
+    if (it.kind !== 'vid') return;
+    const v = it.el;
+    if (AC && !it.src) { try { it.src = AC.createMediaElementSource(v); it.src.connect(master); } catch (e) {} }
+    v.muted = !S.vsound || !it.src || (it.speed || 1) > 1.25;
+    if (!it.unlocked && idle()) { it.unlocked = true; const p = v.play(); if (p && p.then) p.then(() => { if (!it.want) v.pause(); }).catch(() => {}); }
+  });
+}
+
+/* ---------- playback ---------- */
+function msg(s) { $('#msg').textContent = s; }
+function playUi() { const on = !!raf; $('#play').textContent = on ? '■ とめる' : '▶ 再生'; $('#playbig').hidden = on; }
+function stop() {
+  const was = !!raf;
+  cancelAnimationFrame(raf); raf = 0;
+  S.items.forEach((it) => { if (it.kind === 'vid') { it.want = false; it.el.pause(); if (was) { try { it.el.currentTime = (it.start || 0) + 0.05; } catch (e) {} } } });
+  if (S.out) { try { S.out.disconnect(); } catch (e) {} S.out = null; }
+  playUi();
+}
+function useFmt() { const f = FMTS[S.fmt]; g = cv.getContext('2d'); W = f.w; H = f.h; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } cv.style.aspectRatio = W + '/' + H; }
+function play(onEnd, onTick, from) {
+  stop(); useFmt(); from = from || 0;
+  const P = (S.P = plan()); if (!P.segs.length) { if (onEnd) onEnd(); return; }
+  audio(); prepVideos();
+  const a0 = music(P, from); let useA = !!(AC && AC.state === 'running' && a0), p0 = performance.now(), base = from;
+  const clock = () => useA ? Math.max(from, AC.currentTime - a0) : base + (performance.now() - p0) / 1000;
+  let lastT = -1, lastW = performance.now();
+  const loop = () => {
+    const t = clock(), nw = performance.now();
+    if (t > lastT + 0.001) { lastT = t; lastW = nw; }
+    else if (nw - lastW > 2500) { if (recAbort) { recAbort('stall'); return; } useA = false; base = lastT; p0 = nw; lastW = nw; }
+    if (t >= P.total) { frame(P.total - 0.01, P, false); stop(); if (onEnd) onEnd(); return; }
+    frame(t, P, true); if (onTick) onTick((t - from) / Math.max(0.1, P.total - from));
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop); playUi();
+}
+function still(i) {
+  if (!idle()) return;
+  if (i != null) S.cur = i;
+  useFmt(); const P = (S.P = plan()); if (!P.segs.length) return;
+  const s = P.segs[clamp(S.cur, 0, P.segs.length - 1)];
+  frame(s.i === 0 && titleOf() && S.cur === 0 && !S.pastOpen ? 1.2 : Math.min(s.b - 0.4, s.a + (s.i === 0 && titleOf() ? OPEN + 0.9 : Math.min(1.2, (s.b - s.a) * 0.5))), P, false);
+  const left = pendingN();
+  msg(Math.round(P.total) + '秒' + (left ? ' ・ しあげ中（あと' + left + 'こ）再生できます' : ''));
+  document.querySelectorAll('.sc').forEach((el, j) => el.classList.toggle('cur', j === s.i));
+}
+function afterPlay() { setTimeout(() => { if (idle() && !$('#s3').hidden) { scenes(); still(); bgKick(); } }, 250); }
+function playFrom(i) {
+  audio(); prepVideos();
+  const P = plan(), s = P.segs[i]; if (!s) return;
+  S.cur = i; $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  play(afterPlay, null, s.a);
+}
+const toggle = () => { if (raf) { stop(); afterPlay(); } else { $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); play(afterPlay); } };
+$('#play').onclick = toggle; $('#playbig').onclick = toggle; cv.onclick = () => { if (raf && !recAbort) { stop(); afterPlay(); } };
+
+/* ---------- editor ---------- */
+function pressed(box, fn) { box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(fn(b)))); }
+function editor() {
+  show('#s3'); S.cur = 0;
+  $('#styles').innerHTML = STYLES.map((s, i) => '<button type="button" data-i="' + i + '"><canvas width="240" height="240"></canvas>' + s.name + '<small>' + s.sub + '</small></button>').join('');
+  $('#tones').innerHTML = [['say', 'せつめい'], ['mix', 'まぜる'], ['feel', 'きもち']].map((x) => '<button type="button" data-m="' + x[0] + '">' + x[1] + '</button>').join('');
+  refresh();
+  setTimeout(() => { if (idle() && !$('#s3').hidden) { still(); previews(); } }, 700);
+}
+function refresh() { sync(); scenes(); posts(); still(); previews(); }
+function sync() {
+  pressed($('#fmts'), (b) => b.dataset.f === S.fmt);
+  pressed($('#styles'), (b) => STYLES[+b.dataset.i] === S.st);
+  pressed($('#tones'), (b) => b.dataset.m === S.capMode);
+  pressed($('#snd'), (b) => (b.dataset.s === '1') === S.vsound);
+  $('#sndBox').hidden = !S.items.some((it) => it.kind === 'vid');
+  const aiOk = !!sample && !sampleOff, missing = S.items.some((it) => !it.ai), first = S.thinking && missing;
+  $('#banner').hidden = !missing; $('#aiGo').hidden = !aiOk || first;
+  $('#aiGo').textContent = S.aiFail ? 'もう一度' : 'AIで字幕をつくる';
+  $('#bannerText').textContent = first ? (S.stage === 'scan' ? '動画のいい場面をさがしています' : 'AIが字幕を考えています') : !aiOk ? 'ここではAIが使えません' : S.aiFail || '字幕はまだありません';
+  $('#bannerSub').textContent = first && S.stage !== 'scan' ? '「許可」と出たら、押してください' : !first && !aiOk ? '字幕なしの動画になります' : '';
+  $('#toneBox').hidden = !aiOk || missing;
+  const th = (S.ai && S.ai.themes) || [], key = th.join('|') + '#' + (S.ai ? S.ai.ti : '') + '#' + first + '#' + aiOk;
+  $('#themeBox').hidden = !th.length && !first; $('#orderBox').hidden = !S.origOrder; $('#regenRow').hidden = !aiOk || missing;
+  if (S.themeKey !== key) {
+    S.themeKey = key; const tb = $('#themes'); tb.textContent = '';
+    if (!th.length) { const b = mk('button', 'ghost', '考えています…'); b.disabled = true; b.style.borderRadius = '18px'; tb.append(b); }
+    else [...th, ''].forEach((x, k) => {
+      const on = (x ? k : -1) === S.ai.ti, b = mk('button', 'ghost', (on ? '✓ ' : '') + (x ? x.replace(/　/g, '') : 'タイトルなし')); b.style.borderRadius = '18px';
+      if (on) { b.style.background = 'var(--btn)'; b.style.color = 'var(--btnink)'; } b.setAttribute('aria-pressed', String(on));
+      b.onclick = () => { stop(); S.ai.ti = x ? k : -1; S.ai.title = x; S.cur = 0; S.pastOpen = false; sync(); posts(); cards(); still(0); previews(); };
+      tb.append(b);
+    });
+  }
+  $('#undoTelRow').hidden = !S.prev;
+}
+function previews() {
+  const keep = S.st, cs = document.querySelectorAll('#styles canvas');
+  STYLES.forEach((st, i) => { if (!cs[i]) return; S.st = st; withCtx(cs[i], () => { const P = plan(); if (P.segs.length) frame(Math.min(P.segs[0].b - 0.4, titleOf() ? OPEN + 0.9 : 1.2), P, false); }); });
+  S.st = keep;
+}
+const cards = () => S.items.forEach((it) => it.card && it.card());
+$('#fmts').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; stop(); S.fmt = b.dataset.f; sync(); scenes(); still(); };
+$('#styles').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; stop(); S.st = STYLES[+b.dataset.i]; sync(); still(); cards(); };
+$('#snd').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; stop(); S.vsound = b.dataset.s === '1'; sync(); };
+async function regen(mode) {
+  if (S.thinking) return false; S.thinking = true; S.again = false;
+  $('#regenBtn').disabled = true; if (mode === 'redo') $('#toneNote').textContent = '考えています…'; sync(); if (!$('#s3').hidden && idle()) scenes();
+  const gen = S.gen; let ok = false;
+  try { ok = await makeText(mode); if (ok) await loadFonts(); } catch (e) {}
+  S.thinking = false; S.stage = ''; $('#regenBtn').disabled = false;
+  if (gen === S.gen && !$('#s3').hidden) {
+    if (idle()) refresh(); else { sync(); posts(); }
+    $('#toneNote').textContent = mode === 'redo' && !ok ? (S.aiFail || 'つくれませんでした') + '。前のままです' : '';
+  }
+  if (S.again || (gen !== S.gen && !$('#s3').hidden && S.items.some((it) => !it.ai))) { S.again = false; setTimeout(() => regen('first'), 50); }
+  return ok;
+}
+$('#tones').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; stop(); S.capMode = b.dataset.m; S.items.forEach((it) => { if (it.tel.length) { it.ti = modeTi(it); it.off = false; } }); S.pastOpen = true; sync(); scenes(); still(); previews(); };
+$('#regenBtn').onclick = () => { if (!S.thinking) regen('redo'); };
+$('#orderUndo').onclick = () => { if (!S.origOrder) return; stop(); const keep = S.origOrder.filter((it) => !gone(it)); S.items = [...keep, ...S.items.filter((it) => !keep.includes(it))]; S.origOrder = null; S.cur = 0; refresh(); };
+$('#aiGo').onclick = () => regen('first');
+$('#undoTel').onclick = () => { if (!S.prev) return; stop(); S.prev.items.forEach((x) => { x.it.tel = x.tel; x.it.ti = x.ti; x.it.off = x.off; x.it.ai = x.ai; }); S.ai = S.prev.ai; if (S.prev.tone != null) S.tone = S.prev.tone; S.prev = null; $('#toneNote').textContent = ''; refresh(); };
+function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
+function cardEl(it, i) {
+  const c = mk('div', 'sc' + (S.cur === i ? ' cur' : ''));
+  const tb = mk('button', 'tb'); tb.setAttribute('aria-label', 'シーン' + (i + 1) + 'から再生');
+  const port = S.fmt === 'ig', tc = document.createElement('canvas'); tc.width = port ? 312 : 416; tc.height = port ? 416 : 312;
+  const drawCard = () => withCtx(tc, () => { const P = plan(), s = P.segs[i]; if (s) frame(Math.min(s.b - 0.4, s.a + (i === 0 && titleOf() ? OPEN + 0.9 : Math.min(1.2, (s.b - s.a) * 0.5))), P, false); });
+  it.card = drawCard; drawCard();
+  tb.append(tc, mk('i', '', '▶'), mk('div', 'tag', (i + 1) + (it.kind === 'vid' ? '・動画 ' + Math.round(it.dur) + '秒' + ((it.speed || 1) > 1 ? ' 早送り' : '') : '')));
+  tb.onclick = () => playFrom(S.items.indexOf(it));
+  const right = mk('div'), p = mk('p'), dots = mk('div', 'dots');
+  const has = it.tel.length > 0;
+  p.textContent = !has ? (S.thinking ? '字幕を考えています…' : '（字幕なし）') : it.off ? '（字幕なし）' : it.tel[it.ti].replace(/　/g, '\n');
+  if (!has || it.off) p.className = 'off';
+  if (it.tel.length > 1 && !it.off) it.tel.forEach((_, j) => dots.append(mk('i', j === it.ti ? 'on' : '')));
+  right.append(p, dots);
+  const b2 = mk('div', 'b2'), nx = mk('button', '', '別の案'), of = mk('button', '', it.off ? '字幕を入れる' : '字幕なし');
+  nx.disabled = it.tel.length < 2; of.disabled = !has;
+  nx.onclick = () => { S.pastOpen = true; stop(); it.touched = true; it.off = false; it.ti = (it.ti + 1) % it.tel.length; redoCard(it); still(i); if (i === 0) previews(); };
+  of.onclick = () => { S.pastOpen = true; stop(); it.touched = true; it.off = !it.off; redoCard(it); still(i); if (i === 0) previews(); };
+  b2.append(nx, of); c.append(tb, right, b2);
+  if (it.kind === 'vid' && it.full > 6.5) {
+    c.append(mk('div', 'lab', '場面'));
+    const row = mk('div', 'cands');
+    if (!it.cands) row.append(mk('div', 'ph', 'いい場面をさがしています…'));
+    else it.cands.forEach((cd, k) => {
+      const b = mk('button'); b.setAttribute('aria-pressed', String(k === it.ci)); b.setAttribute('aria-label', '場面' + (k + 1));
+      if (cd.shot && cd.shot.width) { const sc = document.createElement('canvas'); sc.width = 200; sc.height = 140; cover(sc.getContext('2d'), cd.shot, 200, 140, cd.shot.width, cd.shot.height); b.append(sc); } else b.textContent = String(k + 1);
+      b.onclick = async () => {
+        if (k === it.ci) return; stop(); it.userPick = true; it.ci = k; applyCand(it);
+        if (!cd.ready) { it.done = false; bgKick(); }
+        redoCard(it); await locked(() => idle() ? seek(it.el, it.start + 0.05) : null); if (idle()) { it.card && it.card(); still(i); if (i === 0) previews(); }
+      };
+      row.append(b);
+    });
+    c.append(row);
+    if (!it.cands) { const seg = mk('div', 'seg'); ['みじかく', 'おまかせ', 'ながく'].forEach((n) => { const b = mk('button', '', n); b.append(mk('small', '', '…')); b.disabled = true; seg.append(b); }); c.append(mk('div', 'lab', '長さ'), seg); }
+    else {
+      const cd = it.cands[it.ci], seg = mk('div', 'seg'), fast = (cd.speed || 1) > 1, secs = (m) => { const q = clipOf(it, cd, m); return (q.b - q.a) / q.sp; }, auto = secs(0);
+      [[1, 'みじかく'], [0, fast ? '早送りで全部' : 'おまかせ'], [2, fast ? 'そのまま全部' : 'ながく']].forEach(([m, name]) => {
+        const d = secs(m), same = m !== 0 && Math.abs(d - auto) < 0.6;
+        const b = mk('button', '', name); b.append(mk('small', '', cd.ready || m === 1 ? Math.round(d) + '秒' : '…'));
+        b.setAttribute('aria-pressed', String((it.lenMode || 0) === m)); b.disabled = same || !cd.ready;
+        b.onclick = async () => { stop(); it.lenMode = m; applyCand(it); if (m === 2) { it.done = false; bgKick(); } redoCard(it); await locked(() => idle() ? seek(it.el, it.start + 0.05) : null); if (idle()) { it.card && it.card(); still(i); } };
+        seg.append(b);
+      });
+      c.append(mk('div', 'lab', '長さ'), seg);
+    }
+  }
+  it.cardNode = c;
+  return c;
+}
+function scenes() { const box = $('#scenes'); box.querySelectorAll('canvas').forEach((c) => { c.width = 0; }); box.textContent = ''; S.items.forEach((it, i) => box.append(cardEl(it, i))); }
+function redoCard(it) { const i = S.items.indexOf(it), old = it.cardNode; if (i < 0) return; if (old && old.parentNode) old.parentNode.replaceChild(cardEl(it, i), old); else scenes(); }
+function posts() {
+  $('#posts').hidden = !S.ai;
+  if (!S.ai) return;
+  $('#igText').textContent = S.ai.ig; $('#ytTitle').textContent = S.ai.title.replace(/　/g, ''); $('#ytDesc').textContent = S.ai.desc;
+}
+async function copyFrom(el) {
+  try { await navigator.clipboard.writeText(el.textContent); return true; } catch (e) {
+    try { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); const ok = document.execCommand('copy'); if (ok) sel.removeAllRanges(); return ok; } catch (e2) { return false; }
+  }
+}
+document.querySelectorAll('[data-copy]').forEach((b) => { b.onclick = async () => { const ok = await copyFrom($('#' + b.dataset.copy)); b.textContent = ok ? 'コピーしました' : '文を長押ししてコピー'; setTimeout(() => { b.textContent = b.dataset.l; }, 2500); }; });
+function resetRun() { S.gen++; if (aiCtl) aiCtl.abort(); }
+$('#repick').onclick = () => { stop(); show('#s1'); thumbs(); };
+$('#restart').onclick = async () => {
+  stop();
+  const a = await ask({ title: 'ぜんぶ消しますか？', body: 'いまの動画と字幕が消えて、最初にもどります' }, [{ label: 'やめる', cls: 'big' }, { label: '消す' }]);
+  ovHide(); if (a !== 1) return;
+  resetRun();
+  const old = S.items; S.items = []; old.forEach(freeItem); if (lastRemoved) { freeItem(lastRemoved.it); lastRemoved = null; }
+  S.ai = null; S.prev = null; S.cache = {}; S.tone = 0; S.sorted = false; S.timeSorted = false; S.DATE = ''; S.origOrder = null; S.capMode = 'mix'; S.aiFail = ''; $('#undo').hidden = true; thumbs(); show('#s1');
+};
+
+/* ---------- export ---------- */
+function mime() {
+  if (!cv.captureStream || !window.MediaRecorder || !MediaRecorder.isTypeSupported) return null;
+  return ['video/mp4;codecs="avc1.4D401F,mp4a.40.2"', 'video/mp4;codecs="avc1.42E01F,mp4a.40.2"', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x)) || null;
+}
+const sigOf = (fmt) => [fmt, S.st.id, S.vsound, S.DATE, (S.ai && S.ai.title) || '', S.items.map((it) => it.url + '|' + (it.start || 0) + '|' + (it.dur || 0) + '|' + (it.speed || 1) + '|' + telOf(it)).join('~')].join('#');
+function record(fmt) {
+  return new Promise((resolve, reject) => {
+    const mt = mime(); if (!mt) { reject('nomime'); return; }
+    S.fmt = fmt; useFmt(); audio();
+    let my = null, stream = null, endT = 0, lateT = 0, settled = false; const chunks = [], aw = $('#awake'), began = performance.now(), need = plan().total;
+    const clean = () => { recAbort = null; clearTimeout(endT); clearTimeout(lateT); if (stream) stream.getVideoTracks().forEach((t) => t.stop()); try { aw.pause(); aw.srcObject = null; } catch (e) {} };
+    const finish = () => {
+      if (settled) return; settled = true; clean();
+      const real = (my && my.mimeType) || mt, blob = new Blob(chunks, { type: real.split(';')[0] });
+      if (blob.size < 1000 || (performance.now() - began) / 1000 < need * 0.9) reject('rec'); else resolve({ blob, ext: real.startsWith('video/mp4') ? 'mp4' : 'webm', odd: !/avc1|h264/i.test(real) });
+    };
+    recAbort = (why) => { if (settled) return; settled = true; if (my) { my.onstop = null; my.onerror = null; try { if (my.state !== 'inactive') my.stop(); } catch (e) {} } clean(); stop(); reject(why); };
+    try {
+      stream = cv.captureStream(30);
+      my = new MediaRecorder(new MediaStream([...stream.getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])]), { mimeType: mt, videoBitsPerSecond: 6000000 });
+    } catch (e) { recAbort('rec'); return; }
+    my.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    my.onerror = () => { if (recAbort) recAbort('rec'); };
+    my.onstop = finish;
+    try { frame(0, plan(), false); my.start(250); } catch (e) { recAbort('rec'); return; }
+    try { aw.srcObject = stream; const p = aw.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    play(() => { endT = setTimeout(() => { try { if (my.state !== 'inactive') my.stop(); } catch (e) {} lateT = setTimeout(finish, 3000); }, 250); }, (f) => { $('#ovProg').firstElementChild.style.width = Math.round(f * 100) + '%'; });
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && recAbort) recAbort('hidden'); });
+const visible = () => new Promise((r) => { if (!document.hidden) { r(); return; } const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); r(); } }; document.addEventListener('visibilitychange', f); });
+// Waits for something to finish while showing progress; resolves 'done', 'skip' or 'cancel'.
+function waitFor(test, o) {
+  return new Promise((res) => {
+    const t0 = Date.now(); let end = false;
+    const fin = (v) => { if (end) return; end = true; clearInterval(iv); res(v); };
+    const draw = () => { const p = o.progress ? o.progress() : null; ovShow({ title: o.title, body: o.body ? o.body() : '', progress: p, buttons: [...(o.skip && Date.now() - t0 > o.skipAfter ? [{ label: o.skip, cls: 'big', fn: () => fin('skip') }] : []), { label: 'やめる', fn: () => fin('cancel') }] }); };
+    let shownSkip = false; draw();
+    const iv = setInterval(() => {
+      if (test()) { fin('done'); return; }
+      const sk = !!o.skip && Date.now() - t0 > o.skipAfter;
+      if (sk !== shownSkip) { shownSkip = sk; draw(); } else { if (o.body) $('#ovBody').textContent = o.body(); if (o.progress) $('#ovProg').firstElementChild.style.width = Math.round(o.progress() * 100) + '%'; }
+    }, 300);
+  });
+}
+async function openSave() {
+  if (S.saving) return; S.saving = true;
+  try {
+    stop(); audio(); prepVideos();
+    const d = await getDl();
+    if (!d || !mime()) { await ask({ title: 'ここでは保存できません', body: '画面収録で残すか、まわりの人に相談してください' }, [{ label: 'とじる', cls: 'big' }]); ovHide(); return; }
+    if (pendingN()) {
+      bgKick(); const n0 = S.items.length;
+      const r = await waitFor(() => !pendingN(), { title: 'もうすぐ保存できます', body: () => '写真と動画をしあげています（' + (n0 - pendingN()) + ' / ' + n0 + '）', progress: () => (n0 - pendingN()) / n0, skip: 'このまま保存する', skipAfter: 10000 });
+      if (r === 'cancel') { ovHide(); return; }
+    }
+    if (S.thinking && S.items.some((it) => !it.ai)) {
+      const a = await ask({ title: '字幕がまだできていません', body: '' }, [{ label: 'できてから保存', cls: 'big accent' }, { label: '字幕なしで保存' }, { label: 'やめる' }]);
+      if (a === 2) { ovHide(); return; }
+      if (a === 0) { const r = await waitFor(() => !S.thinking, { title: '字幕を考えています', body: () => 'できたら保存にすすみます', skip: '字幕なしで保存', skipAfter: 20000 }); if (r === 'cancel') { ovHide(); return; } }
+    }
+    const a = await ask({ title: 'どれを保存しますか？', body: '' }, [{ label: '両方まとめて保存', cls: 'big accent' }, { label: 'Instagram だけ' }, { label: 'YouTube だけ' }, { label: 'やめる' }]);
+    if (a === 3) { ovHide(); return; }
+    await runExport(d, a === 0 ? ['ig', 'yt'] : a === 1 ? ['ig'] : ['yt']);
+  } finally { S.saving = false; }
+}
+async function runExport(d, list) {
+  const back = S.fmt; let wl = null;
+  S.exporting = true;
+  try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {}
+  const finish = () => { try { if (wl) wl.release(); } catch (e) {} S.exporting = false; S.fmt = back; ovHide(); sync(); scenes(); still(); };
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const fmt = list[i];
+      let r = S.cache[fmt] && S.cache[fmt].sig === sigOf(fmt) ? S.cache[fmt].r : null, tries = 0;
+      while (!r) {
+        const sig = sigOf(fmt), secs = Math.round(plan().total);
+        if (AC && AC.state !== 'running') { try { await Promise.race([AC.resume(), wait(800)]); } catch (e) {} }
+        if (AC && AC.state !== 'running') { const a = await ask({ title: 'じゅんびができました', body: '押すと、動画づくりが始まります' }, [{ label: 'はじめる', cls: 'big accent' }, { label: 'やめる' }]); if (a !== 0) { finish(); return; } await wait(250); }
+        ovShow({ stage: true, title: FMTS[fmt].name + '用（' + (i + 1) + ' / ' + list.length + '）', body: 'つくっています。このまま待ってください（約' + secs + '秒）', progress: 0, buttons: [{ label: 'やめる', fn: () => { if (recAbort) recAbort('cancel'); } }] });
+        try { const got = await record(fmt); if (sigOf(fmt) === sig) { r = got; S.cache[fmt] = { sig, r }; } }
+        catch (why) {
+          if (why === 'cancel') { finish(); return; }
+          if ((why === 'hidden' || why === 'stall') && ++tries <= 3) { await visible(); const a = await ask({ title: 'とちゅうで止まりました', body: 'もう一度つくります。画面はこのままにしてください' }, [{ label: 'はじめる', cls: 'big accent' }, { label: 'やめる' }]); if (a !== 0) { finish(); return; } continue; }
+          await ask({ title: 'つくれませんでした', body: '画面収録で残すか、まわりの人に相談してください' }, [{ label: 'とじる', cls: 'big' }]); finish(); return;
+        }
+      }
+      if (fmt === 'ig' && (r.ext !== 'mp4' || r.odd) && !S.warned) { S.warned = true; await ask({ title: 'お知らせ', body: 'この端末では、Instagramに出せない形になることがあります' }, [{ label: 'つづける', cls: 'big' }]); }
+      let retried = false;
+      for (;;) {
+        ovShow({ stage: true, title: FMTS[fmt].name + '用を保存', body: '確認が出たら「保存」を押す' });
+        try { await d.save({ filename: (fmt === 'ig' ? 'instagram-' : 'youtube-') + S.DATE.replace(/\./g, '') + '.' + r.ext, data: r.blob }); break; }
+        catch (e) {
+          const code = e && e.code;
+          if (code === 'rate_limited' && !retried) { retried = true; await wait(3500); continue; }
+          if (code === 'host_unavailable' || code === 'unavailable') { await ask({ title: 'このアプリでは保存できません', body: 'ブラウザかパソコンで開くと保存できます' }, [{ label: 'とじる', cls: 'big' }]); finish(); return; }
+          const a = await ask({ title: code === 'declined' ? '保存しませんでした' : '保存できませんでした', body: '動画はできています。もう一度保存できます' }, [{ label: 'もう一度保存する', cls: 'big accent' }, { label: 'とじる' }]);
+          if (a !== 0) { finish(); return; }
+          retried = false;
+        }
+      }
+    }
+    S.cache = {};
+    for (let copied = false; ;) {
+      const btns = [...(S.ai && S.ai.ig ? [{ label: copied ? 'コピーしました' : 'Instagramの文をコピー', cls: 'big accent' }] : []), { label: 'とじる', cls: S.ai && S.ai.ig ? '' : 'big' }];
+      const a = await ask({ title: '✓ 保存しました', body: list.length > 1 ? 'InstagramとYouTubeの2本を保存しました' : '' }, btns);
+      if (btns.length === 2 && a === 0) { copied = await copyFrom($('#igText')); continue; }
+      break;
+    }
+    finish();
+  } catch (e) { finish(); }
+}
+$('#save').onclick = () => openSave();
+
+if (document.fonts && document.fonts.load) Promise.all(['700 40px "Shippori Mincho"', '700 40px "Noto Sans JP"', '600 40px Inter'].map((f) => document.fonts.load(f, '今日のこと 0123'))).then(() => { if (!$('#s3').hidden && idle()) { still(); previews(); cards(); } }).catch(() => {});
+}
+</script>
+</body>
+</html>
